@@ -125,6 +125,11 @@ dan memasangnya sebagai satu strip suara. Daftar efek tercetak di log build dan 
 - **Musik latar** wajib untuk Shorts (25/25 video acuan memakainya, ±120 BPM, ringan). Sumbernya: lagu bebas royalti
   milik pengguna (YouTube Audio Library, Pixabay Music), atau ElevenLabs Music (**memakai kredit pengguna**; tanyakan
   dulu). Simpan di `musik/` proyek atau pustaka bersama `~/.config/video-animasi-edukasi/musik/` lalu isi `"musik"`.
+  Pustaka yang sudah ada (cek dulu dengan `ls ~/.config/video-animasi-edukasi/musik/` sebelum membuat baru):
+  `noir-detektif.mp3` (jazz noir 100 BPM, untuk komik-noir/misteri) dan `edukasi-ringan.mp3` (pizzicato-marimba
+  120 BPM, untuk sinema/isometrik/sains umum). Membuat lagu baru (setelah pengguna setuju):
+  `python3 $SK/scripts/musik.py "<deskripsi berbahasa Inggris>" 60 <nama>`. Lagunya instrumental, tersimpan ke
+  pustaka, dan tidak dibuat ulang bila namanya sudah ada.
 - Acuan angka sound design ada di `references/analisis-motionformat.md`.
 
 ## Pilih gaya dulu: `references/katalog-gaya.md`

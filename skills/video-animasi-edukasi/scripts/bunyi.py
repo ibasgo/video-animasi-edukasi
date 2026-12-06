@@ -294,6 +294,7 @@ def pembatas(y, plafon=0.89):
 
 # ------------------------------------------------------------------ campuran akhir
 def _path(proj, p):
+    p = os.path.expanduser(p)
     return p if os.path.isabs(p) else os.path.join(proj, p)
 
 
