@@ -59,10 +59,12 @@ def _font(path):
 
 # ================================================================ setup
 def setup(film, latar='#120d0a', terang_latar=1.0, sampel=None):
-    """naskah.json "kualitas": "cepat" (bawaan, ±2x lebih cepat) | "penuh" (motion blur, sampel 32)."""
+    """naskah.json "kualitas": draf | cepat (bawaan) | penuh | ultra (lihat kualitas.py). Bisa diganti saat render."""
     global FILM
-    penuh = film.cfg.get('kualitas', 'cepat') == 'penuh'
-    sampel = sampel or (32 if penuh else 12)
+    import kualitas
+    nama_q = film.cfg.get('kualitas', 'cepat')
+    if nama_q not in kualitas.TINGKAT:
+        print(f'[sinema] PERINGATAN: kualitas "{nama_q}" tidak dikenal; memakai "cepat"'); nama_q = 'cepat'
     FILM = film
     mk.FILM = film
     sc = bpy.context.scene
@@ -84,12 +86,12 @@ def setup(film, latar='#120d0a', terang_latar=1.0, sampel=None):
     except Exception:
         sc.view_settings.view_transform = 'Filmic'
     e = sc.eevee
-    e.taa_render_samples = sampel
-    for k, v in (('use_shadows', True), ('shadow_ray_count', 2 if penuh else 1), ('shadow_step_count', 6 if penuh else 4),
-                 ('use_raytracing', False), ('use_fast_gi', False)):
+    for k, v in (('use_shadows', True), ('use_raytracing', False), ('use_fast_gi', False)):
         if hasattr(e, k):
             setattr(e, k, v)
-    r.use_motion_blur = penuh
+    kualitas.terapkan_scene(sc, nama_q)
+    if sampel:
+        e.taa_render_samples = sampel
     r.motion_blur_shutter = 0.5
     w = bpy.data.worlds.new('Dunia'); sc.world = w
     try:
@@ -1249,6 +1251,7 @@ def _stabilkan_komik(dio):
     (jitter, tracing, resolusi peta bayangan yang berubah saat kamera bergerak) menjadi kedip antar-frame.
     Komik memakai bayangan keras dan stabil, tanpa motion blur (komik memang tidak kabur)."""
     dio.render.use_motion_blur = False
+    dio['komik'] = True
     cd = FILM.cam.data                       # set komik berukuran meter: jarak klip lebih ketat = kedalaman lebih presisi
     cd.clip_start, cd.clip_end = max(cd.clip_start, 0.1), min(cd.clip_end, 150)
     e = dio.eevee
@@ -1504,6 +1507,7 @@ def final(film, cfg, timing, proj):
     Narasi diambil dari field 'kapsi' tiap shot (atau 'narasi'); *kata* = kata kunci berwarna."""
     dio = bpy.context.scene
     fin = bpy.data.scenes.new('Final')
+    fin['slug'] = cfg.get('slug', os.path.basename(proj))
     W, H = film.res
     iso = cfg.get('gaya') == 'isometrik'
     fin.render.resolution_x, fin.render.resolution_y = W, H

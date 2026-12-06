@@ -134,6 +134,21 @@ dan memasangnya sebagai satu strip suara. Daftar efek tercetak di log build dan 
   pustaka, dan tidak dibuat ulang bila namanya sudah ada.
 - Acuan angka sound design ada di `references/analisis-motionformat.md`.
 
+## Kualitas render (`scripts/kualitas.py`)
+`render.command`/`render.bat` menampilkan menu kualitas beserta perkiraan waktunya; Enter atau tunggu 20 detik =
+`"kualitas"` di naskah (bawaan `cepat`). Hasilnya `<slug>-<kualitas>.mp4`, jadi beberapa versi bisa dibandingkan.
+Tidak perlu build ulang untuk mengganti kualitas.
+
+| Kualitas | Isi | detik/frame (M4): sinema / isometrik / komik | Video 60 detik |
+|---|---|---|---|
+| `draf` | 540×960, 4 sampel | 0,39 / 0,21 / 0,25 | ±4–12 menit |
+| `cepat` | 1080×1920, 12 sampel | 0,80 / 0,52 / 0,53 | ±16–24 menit |
+| `penuh` | 32 sampel, bayangan lebih halus, motion blur (bukan komik) | 2,27 / 1,13 / 0,96 | ±29–68 menit |
+| `ultra` | 64 sampel | 5,2 / 2,4 / 1,65 | ±50 menit–2,6 jam |
+
+Saran: `draf` untuk mengecek gerak, sinkron, dan suara; `cepat` cukup untuk Instagram/Shorts (platform mengompres
+ulang); `penuh` untuk video unggulan. `ultra` jarang sepadan. Selalu sampaikan perkiraan ini ke pengguna.
+
 ## Merek tim (logo + kartu penutup, otomatis)
 Bila `~/.config/video-animasi-edukasi/merek/merek.json` ada (`nama`, `akun`, `logo`, `logo_terang`, file PNG di
 folder yang sama), setiap video gaya 3D mendapat:
@@ -175,9 +190,7 @@ kecuali pengguna minta gaya datar.
 - Teks narasi TIDAK dibuat di adegan.py: build.py membuat scene "Final" (rekaman diorama +
   vinyet + strip teks per kata) secara otomatis; render.command/render.bat memakai `-S Final`.
 - Contoh lengkap: `assets/contoh-sinema/` (QGIS, 12 shot, portrait).
-- Waktu render: `"kualitas": "cepat"` (bawaan) ±0,85 dtk/frame pada 1080×1920 (M4) →
-  video 100 detik ≈ 45 menit; `"kualitas": "penuh"` (motion blur, sampel 32) ±2 dtk/frame
-  → 1,5–2 jam, hanya bila pengguna minta. Selalu sampaikan perkiraan ini.
+- Waktu render: lihat tabel "Kualitas render" (sinema `cepat` ±0,8 dtk/frame → video 100 detik ±40 menit).
 - Jebakan: benda gepeng (skala 0 di satu sumbu) tetap berbayang → `tumbuh` sudah
   menyembunyikannya sebelum muncul; lampu area tampak sebagai kotak putih di meja mengilap →
   `kilau=0`; label melayang pakai `hadap_kamera=True`; kamera jangan berada di antara
@@ -220,7 +233,7 @@ kuning (`kotak-noir`, huruf mono, `*kata*` kuning tua) di pojok kiri atas panel.
 - Cahaya: satu lampu SUN tajam (angle ±1,5°, energi ±3) dari arah kamera agak samping; tanpa `tata_cahaya_studio`.
 - Opsi naskah: `"halaman": false` (kembali ke satu panel penuh layar + `kotak-komik`), `tebal_tinta` (1,5),
   `latar_komik` (#1a1a1a, latar di dalam panel), `kertas` (#ece5d6).
-- Render ±0,7–1 dtk/frame pada 1080×1920 (`"kualitas": "penuh"` ±2×). Panel tetangga berupa gambar diam, jadi
+- Render ±0,5 dtk/frame (`cepat`) atau ±1 dtk/frame (`penuh`). Panel tetangga berupa gambar diam, jadi
   hampir tidak menambah waktu render.
 
 ## Versi portrait (9:16) dari video yang sama

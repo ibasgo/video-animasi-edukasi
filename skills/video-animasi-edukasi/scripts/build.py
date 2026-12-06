@@ -88,37 +88,65 @@ bpy.ops.file.make_paths_relative()
 bpy.ops.wm.save_as_mainfile(filepath=blend, check_existing=False)
 print(f"[build] tersimpan: {blend}")
 
-# ---- skrip render sekali klik
+# ---- skrip render sekali klik, dengan pilihan kualitas (kualitas.py)
+import kualitas as kq
 blender_bin = bpy.app.binary_path
 scene_opt = f' -S {out.name}' if SINEMA else ''
+bawaan = cfg.get('kualitas', 'cepat') if cfg.get('kualitas', 'cepat') in kq.TINGKAT else 'cepat'
+gaya_q = cfg.get('gaya') if SINEMA else 'datar'
+nf = out.frame_end
+pilihan = []
+for i, q in enumerate(kq.URUTAN, 1):
+    m = kq.perkiraan_menit(gaya_q, q, nf)
+    lama = f'{m:.0f} menit' if m < 90 else f'{m / 60:.1f} jam'
+    pilihan.append((i, q, f"{i}) {q:<6} ±{lama:<10} {kq.TINGKAT[q]['ket']}" + ('  [bawaan]' if q == bawaan else '')))
+nb = kq.URUTAN.index(bawaan) + 1
+out['slug'] = slug                     # dipakai kualitas.terapkan saat render
 cmdf = os.path.join(proj, 'render.command')
+menu_sh = '\n'.join(f'echo "  {t}"' for _, _, t in pilihan)
+kasus_sh = ' '.join(f'{i}) Q={q};;' for i, q, _ in pilihan)
 open(cmdf, 'w').write(f'''#!/bin/bash
 # Klik dua kali untuk merender video ini dengan Blender (tanpa membuka jendela Blender).
+# Perkiraan waktu diukur di Apple M4 untuk {film.total:.0f} detik video.
 cd "$(dirname "$0")"
-echo "Merender {slug} ... (jendela ini boleh dibiarkan; selesai otomatis)"
-"{blender_bin}" -b scene.blend{scene_opt} -a
-F=$(ls -t {slug}*.mp4 2>/dev/null | head -1)
-[ -n "$F" ] && mv -f "$F" "{slug}.mp4" && open "{slug}.mp4"
-echo "Selesai: {slug}.mp4"
+echo "Merender {slug}. Pilih kualitas (Enter atau tunggu 20 detik = {bawaan}):"
+{menu_sh}
+read -t 20 -p "Nomor: " P
+Q={bawaan}
+case "$P" in {kasus_sh} esac
+echo "Kualitas: $Q  (jendela ini boleh dibiarkan; selesai otomatis)"
+"{blender_bin}" -b scene.blend{scene_opt} --python-expr "import sys; sys.path.insert(0, r'{here}'); import kualitas; kualitas.terapkan('$Q')" -a
+F=$(ls -t "{slug}-$Q"[0-9]*.mp4 2>/dev/null | head -1)
+[ -n "$F" ] && mv -f "$F" "{slug}-$Q.mp4" && open "{slug}-$Q.mp4"
+echo "Selesai: {slug}-$Q.mp4"
 ''')
 os.chmod(cmdf, os.stat(cmdf).st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 # versi Windows: klik dua kali render.bat di File Explorer
 batf = os.path.join(proj, 'render.bat')
+menu_bat = '\n'.join(f'echo   {t}' for _, _, t in pilihan)
+kasus_bat = '\n'.join(f'if %P%=={i} set Q={q}' for i, q, _ in pilihan)
 with open(batf, 'w', newline='\r\n') as fb:
     fb.write(f'''@echo off
 rem Klik dua kali untuk merender video ini dengan Blender (tanpa membuka jendela Blender).
 cd /d "%~dp0"
-echo Merender {slug} ... (jendela ini boleh dibiarkan; selesai otomatis)
-"{blender_bin}" -b scene.blend{scene_opt} -a
-for /f "delims=" %%F in ('dir /b /o-d "{slug}*.mp4" 2^>nul') do (
-  if /i not "%%F"=="{slug}.mp4" move /y "%%F" "{slug}.mp4" >nul
+echo Merender {slug}. Pilih kualitas (tunggu 20 detik = {bawaan}):
+{menu_bat}
+choice /c 1234 /t 20 /d {nb} /n /m "Nomor: "
+set P=%errorlevel%
+set Q={bawaan}
+{kasus_bat}
+echo Kualitas: %Q%  (jendela ini boleh dibiarkan; selesai otomatis)
+"{blender_bin}" -b scene.blend{scene_opt} --python-expr "import sys; sys.path.insert(0, r'{here}'); import kualitas; kualitas.terapkan('%Q%')" -a
+for /f "delims=" %%F in ('dir /b /o-d "{slug}-%Q%0*.mp4" 2^>nul') do (
+  move /y "%%F" "{slug}-%Q%.mp4" >nul
   goto :buka
 )
 :buka
-if exist "{slug}.mp4" start "" "{slug}.mp4"
-echo Selesai: {slug}.mp4
+if exist "{slug}-%Q%.mp4" start "" "{slug}-%Q%.mp4"
+echo Selesai: {slug}-%Q%.mp4
 pause
 ''')
+print('[build] pilihan kualitas render:'); [print('   ', t) for _, _, t in pilihan]
 
 # ---- pemeriksaan visual: hanya beberapa frame diam
 cek = opt('--cek')
