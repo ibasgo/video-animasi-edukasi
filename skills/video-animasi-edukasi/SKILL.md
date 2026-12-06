@@ -17,12 +17,20 @@ dan gerak yang selalu sinkron dengan narasi. Detail tiap gaya ada di `references
 Isi folder skill:
 - `scripts/motionkit.py`: pustaka animasi 2D untuk Blender. API-nya ada di `references/api.md`.
 - `scripts/tts.py`: membuat narasi suara, `timing.json` (waktu per shot dan per kata), dan `subtitle.srt`.
-- `scripts/build.py`: dijalankan di Blender headless. Menyusun adegan, menyimpan `scene.blend` dan `render.command`, serta merender gambar cek.
+- `scripts/build.py`: dijalankan di Blender headless. Menyusun adegan, menyimpan `scene.blend`, `render.command` (macOS), dan `render.bat` (Windows), serta merender gambar cek.
 - `scripts/periksa.py`: opsional, dipakai setelah pengguna merender. Membuat lembar kontak atau membakar subtitle ke video.
 - `assets/contoh/`: contoh proyek lengkap (`naskah.json` dan `adegan.py`). Baca dulu sebelum menulis adegan.
 - `assets/fonts/`: Fredoka (`judul.ttf`), Nunito Bold (`teks.ttf`), dan Patrick Hand (`tangan.ttf`), semuanya OFL, subset latin. Simbol seperti ≈ × → tidak tersedia, jadi pakai ± atau x, atau gambar panah dengan `mk.panah()`.
 
-Path Blender di macOS: `/Applications/Blender.app/Contents/MacOS/Blender`. Di bawah ini ditulis `$BL`.
+Path Blender, di bawah ini ditulis `$BL`:
+- macOS: `/Applications/Blender.app/Contents/MacOS/Blender`
+- Windows: biasanya `"C:\Program Files\Blender Foundation\Blender 5.x\blender.exe"` (cek versi foldernya dengan
+  `dir "C:\Program Files\Blender Foundation"`). Di Windows pakai `python` bila `python3` tidak ada, dan tulis
+  path dengan tanda kutip karena mengandung spasi.
+
+Skrip berjalan di macOS dan Windows. Font gaya sinema/isometrik memakai Georgia/DIN/Andale Mono bawaan
+sistem bila ada, selain itu font OFL di `assets/fonts` (Gelasio, Barlow Semi Condensed, JetBrains Mono).
+tts.py butuh `ffmpeg` (macOS: `brew install ffmpeg`, Windows: `winget install ffmpeg`).
 Path skill ditulis `$SK`: folder tempat SKILL.md ini berada ("Base directory for this skill"; biasanya `~/.claude/skills/video-animasi-edukasi`, atau folder cache plugin bila dipasang sebagai plugin).
 
 ## Alur kerja
@@ -42,7 +50,7 @@ python3 $SK/scripts/tts.py video/<slug>
 Perintah ini menghasilkan `audio/*.wav`, `audio/narasi.wav`, `timing.json`, dan `subtitle.srt`. Durasi
 setiap shot mengikuti panjang suaranya. Mesin default adalah `edge` (suara neural Microsoft
 id-ID-GadisNeural/ArdiNeural, butuh internet, memberi waktu per kata yang akurat). Paket ini sudah
-terpasang di `$SK/.venv` atau `~/.config/video-animasi-edukasi/.venv`, dan tts.py otomatis memakainya. Bila belum ada: `python3 -m venv ~/.config/video-animasi-edukasi/.venv && ~/.config/video-animasi-edukasi/.venv/bin/pip install edge-tts`. Jika offline, pakai `--mesin say` (Damayanti).
+terpasang di `$SK/.venv` atau `~/.config/video-animasi-edukasi/.venv`, dan tts.py otomatis memakainya. Bila belum ada: `python3 -m venv ~/.config/video-animasi-edukasi/.venv && ~/.config/video-animasi-edukasi/.venv/bin/pip install edge-tts` (Windows: `python -m venv %USERPROFILE%\.config\video-animasi-edukasi\.venv` lalu `%USERPROFILE%\.config\video-animasi-edukasi\.venv\Scripts\pip install edge-tts`). Jika offline di macOS, pakai `--mesin say` (Damayanti); di Windows tidak ada mesin offline.
 
 **ElevenLabs:** dipakai bila pengguna memilihnya (`"mesin": "elevenlabs"`). Suaranya paling natural, dan
 server memberi waktu per huruf yang presisi, jadi sinkron animasi paling tepat. Kunci ada di `ELEVENLABS_API_KEY`
@@ -88,8 +96,8 @@ $BL -b --factory-startup --python $SK/scripts/build.py -- video/<slug> --cek 1.2
 
 ### 5. Serahkan ke pengguna untuk dirender
 Sampaikan ke pengguna:
-- **Cara A:** klik dua kali `video/<slug>/render.command` di Finder. Blender merender di belakang
-  layar, lalu `<slug>.mp4` terbuka otomatis.
+- **Cara A:** klik dua kali `video/<slug>/render.command` di Finder (macOS) atau `render.bat` di File
+  Explorer (Windows). Blender merender di belakang layar, lalu `<slug>.mp4` terbuka otomatis.
 - **Cara B:** buka `scene.blend` di Blender, lalu pilih **Render → Render Animation** (Ctrl+F12).
   Hasilnya bernama `<slug>0001-NNNN.mp4` dan sudah berisi suara.
 - Perkiraan waktu render di Apple M4 sekitar 0,35 detik per frame pada 1080p/30fps, atau sekitar
@@ -127,7 +135,7 @@ kecuali pengguna minta gaya datar.
 - Kamera: `sn.kamera(t, posisi, titik_lihat, lens=, f=)` tiap 3–6 detik; JANGAN biarkan
   diam. f/2–2,8 pada benda berukuran cm memberi kesan miniatur.
 - Teks narasi TIDAK dibuat di adegan.py: build.py membuat scene "Final" (rekaman diorama +
-  vinyet + strip teks per kata) secara otomatis; render.command memakai `-S Final`.
+  vinyet + strip teks per kata) secara otomatis; render.command/render.bat memakai `-S Final`.
 - Contoh lengkap: `assets/contoh-sinema/` (QGIS, 12 shot, portrait).
 - Waktu render: `"kualitas": "cepat"` (bawaan) ±0,85 dtk/frame pada 1080×1920 (M4) →
   video 100 detik ≈ 45 menit; `"kualitas": "penuh"` (motion blur, sampel 32) ±2 dtk/frame

@@ -16,10 +16,14 @@ Format video 16:9 atau 9:16 (Shorts/Reels/TikTok).
 
 ## Kebutuhan
 
-- **macOS**. Skrip memakai font bawaan macOS (Georgia, DIN Alternate, Andale Mono).
+- **macOS atau Windows 10/11**.
 - **Claude Code**: CLI, aplikasi desktop (tab Code), atau ekstensi IDE.
-- **Blender 5.x** di `/Applications/Blender.app`.
-- **Python 3** dan koneksi internet untuk suara narasi.
+- **Blender 5.x**:
+  - macOS: di `/Applications/Blender.app`;
+  - Windows: pasang dari blender.org; lokasi bawaannya `C:\Program Files\Blender Foundation\`.
+- **Python 3**, **ffmpeg**, dan koneksi internet untuk suara narasi.
+
+Font yang dibutuhkan sudah ikut di plugin. Georgia, DIN Alternate, atau Andale Mono dipakai bila tersedia di sistem; bila tidak, plugin memakai font pengganti yang ikut di dalamnya.
 
 ## Pasang
 
@@ -30,17 +34,13 @@ Di Claude Code, jalankan:
 /plugin install video-animasi-edukasi@ibasgo
 ```
 
-Atau lewat terminal:
+Lalu siapkan ffmpeg dan paket suara Edge TTS (sekali saja).
+
+### macOS
 
 ```bash
-claude plugin marketplace add ibasgo/video-animasi-edukasi
+brew install ffmpeg
 ```
-
-```bash
-claude plugin install video-animasi-edukasi@ibasgo
-```
-
-Lalu siapkan paket suara Edge TTS (sekali saja):
 
 ```bash
 python3 -m venv ~/.config/video-animasi-edukasi/.venv
@@ -50,6 +50,22 @@ python3 -m venv ~/.config/video-animasi-edukasi/.venv
 ~/.config/video-animasi-edukasi/.venv/bin/pip install edge-tts
 ```
 
+### Windows (Command Prompt)
+
+```bat
+winget install ffmpeg
+```
+
+```bat
+python -m venv %USERPROFILE%\.config\video-animasi-edukasi\.venv
+```
+
+```bat
+%USERPROFILE%\.config\video-animasi-edukasi\.venv\Scripts\pip install edge-tts
+```
+
+Tutup lalu buka lagi terminal setelah memasang ffmpeg supaya perintahnya dikenali.
+
 ## Suara narasi (opsional)
 
 Edge TTS sudah cukup tanpa kunci apa pun. Untuk suara yang lebih natural, siapkan kunci API **milik Anda sendiri**:
@@ -58,8 +74,11 @@ Edge TTS sudah cukup tanpa kunci apa pun. Untuk suara yang lebih natural, siapka
   ```bash
   npx -y @elevenlabs/cli@latest onboard connect --env-path ~/.config/video-animasi-edukasi/.env
   ```
+  Di Windows ganti `~` dengan `%USERPROFILE%`.
   Paket gratis ElevenLabs wajib mencantumkan atribusi dan tidak untuk komersial.
-- **Gemini**: tambahkan `export GEMINI_API_KEY="..."` ke `~/.zshrc`.
+- **Gemini**:
+  - macOS: tambahkan `export GEMINI_API_KEY="..."` ke `~/.zshrc`;
+  - Windows: `setx GEMINI_API_KEY "..."`, lalu buka terminal baru.
 
 Jangan pernah menempelkan kunci API ke chat.
 
@@ -69,7 +88,7 @@ Minta saja ke Claude, misalnya:
 
 > Buatkan video animasi Shorts tentang kenapa langit berwarna biru, gaya diorama 3D.
 
-Claude akan menunjukkan naskah dulu, lalu membuat suara dan adegan. Hasilnya ada di `video/<slug>/`. Render dengan membuka `render.command` (klik dua kali) atau buka `scene.blend` di Blender.
+Claude akan menunjukkan naskah dulu, lalu membuat suara dan adegan. Hasilnya ada di `video/<slug>/`. Render dengan cara klik dua kali `render.command` (macOS) atau `render.bat` (Windows), atau buka `scene.blend` di Blender.
 
 ## Update
 

@@ -2,6 +2,13 @@ Font di folder ini berlisensi SIL Open Font License 1.1 (bebas dipakai, termasuk
   judul.ttf  = Fredoka SemiBold (600)     — Google Fonts
   teks.ttf   = Nunito Bold (700)          — Google Fonts
   tangan.ttf = Patrick Hand Regular       — Google Fonts
-Diunduh dari Fontsource (subset latin). Simbol khusus seperti ≈ × → mungkin tidak tersedia;
-tulis "±", "x", atau gambar panah dengan mk.panah().
+  Gelasio-Regular/Italic/Bold.ttf         — Google Fonts (pengganti Georgia, ukurannya setara)
+  BarlowSemiCondensed-Bold.ttf            — Google Fonts (pengganti DIN Alternate Bold)
+  JetBrainsMono-Regular.ttf               — Google Fonts (pengganti Andale Mono)
+Diunduh dari Fontsource (subset latin). Simbol khusus seperti ≈ → mungkin tidak tersedia;
+tulis "±", "x", atau gambar panah dengan mk.panah(). (× dan › tersedia.)
 Ganti font: timpa file dengan nama yang sama, atau isi "font" di naskah.json.
+
+Gaya sinema/isometrik memakai Georgia, DIN Alternate, dan Andale Mono bawaan sistem bila ada
+(Georgia ada di macOS dan Windows; DIN Alternate dan Andale Mono hanya di macOS).
+Bila tidak ada, otomatis memakai pengganti di atas.

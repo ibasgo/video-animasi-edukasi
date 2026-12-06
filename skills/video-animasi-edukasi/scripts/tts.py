@@ -318,9 +318,11 @@ def subtitle_chunks(narasi, a0, adur, max_kata=7):
 
 def main():
     # pakai venv skill (berisi edge-tts) bila python saat ini belum punya edge-tts
-    venv_py = _lokal('.venv', 'bin', 'python')
+    venv_py = _lokal('.venv', 'Scripts', 'python.exe') if os.name == 'nt' else _lokal('.venv', 'bin', 'python')
     if not have_edge() and venv_py and not os.environ.get('MK_TTS_VENV'):
         os.environ['MK_TTS_VENV'] = '1'
+        if os.name == 'nt':  # execv di Windows tidak menunggu proses baru; jalankan lalu teruskan kode keluarnya
+            sys.exit(subprocess.run([venv_py] + sys.argv).returncode)
         os.execv(venv_py, [venv_py] + sys.argv)
     if '--suara-elevenlabs' in sys.argv:
         daftar_suara_eleven(); return
@@ -334,6 +336,11 @@ def main():
     mesin = suara.get('mesin', 'auto')
     if mesin == 'auto':
         mesin = 'edge' if have_edge() else 'say'
+    if not shutil.which('ffmpeg'):
+        raise SystemExit("ffmpeg belum terpasang. macOS: brew install ffmpeg  ·  Windows: winget install ffmpeg "
+                         "(lalu buka terminal baru)")
+    if mesin == 'say' and sys.platform != 'darwin':
+        raise SystemExit("Mesin 'say' hanya ada di macOS. Pasang edge-tts (lihat README) atau pakai gemini/elevenlabs.")
     if mesin == 'edge' and not have_edge():
         raise SystemExit("Paket edge-tts belum terpasang. Pasang dengan: pip3 install edge-tts  (atau pakai --mesin say)")
     if mesin == 'gemini':

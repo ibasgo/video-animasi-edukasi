@@ -5,7 +5,8 @@
 Hasil:
   <proyek>/scene.blend     adegan lengkap + narasi (+ musik) + pengaturan output MP4.
                            Buka di Blender lalu Render > Render Animation (Ctrl+F12).
-  <proyek>/render.command  klik dua kali di Finder untuk render tanpa membuka Blender.
+  <proyek>/render.command  (macOS, klik dua kali di Finder) dan render.bat (Windows, klik dua kali
+                          di File Explorer) untuk render tanpa membuka Blender.
   Video jadi tersimpan sebagai <proyek>/<slug>.mp4 (sudah bersuara).
 
 Opsi:
@@ -103,6 +104,23 @@ F=$(ls -t {slug}*.mp4 2>/dev/null | head -1)
 echo "Selesai: {slug}.mp4"
 ''')
 os.chmod(cmdf, os.stat(cmdf).st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+# versi Windows: klik dua kali render.bat di File Explorer
+batf = os.path.join(proj, 'render.bat')
+with open(batf, 'w', newline='\r\n') as fb:
+    fb.write(f'''@echo off
+rem Klik dua kali untuk merender video ini dengan Blender (tanpa membuka jendela Blender).
+cd /d "%~dp0"
+echo Merender {slug} ... (jendela ini boleh dibiarkan; selesai otomatis)
+"{blender_bin}" -b scene.blend{scene_opt} -a
+for /f "delims=" %%F in ('dir /b /o-d "{slug}*.mp4" 2^>nul') do (
+  if /i not "%%F"=="{slug}.mp4" move /y "%%F" "{slug}.mp4" >nul
+  goto :buka
+)
+:buka
+if exist "{slug}.mp4" start "" "{slug}.mp4"
+echo Selesai: {slug}.mp4
+pause
+''')
 
 # ---- pemeriksaan visual: hanya beberapa frame diam
 cek = opt('--cek')

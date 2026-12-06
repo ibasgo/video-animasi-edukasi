@@ -15,9 +15,26 @@ import motionkit as mk
 from motionkit import kf, nilai, hex2lin, tampil
 
 FILM = None
-SERIF = '/System/Library/Fonts/Supplemental/Georgia.ttf'
-SERIF_I = '/System/Library/Fonts/Supplemental/Georgia Italic.ttf'
-SERIF_B = '/System/Library/Fonts/Supplemental/Georgia Bold.ttf'
+# Font: pakai font sistem bila ada (macOS / Windows), selain itu font OFL di assets/fonts.
+_FONTDIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'fonts'))
+_MACF = '/System/Library/Fonts/Supplemental'
+_WINF = os.path.join(os.environ.get('WINDIR', r'C:\Windows'), 'Fonts')
+
+
+def _cari_font(mac, win, cadangan):
+    # VAE_FONT_BAWAAN=1: selalu pakai font OFL bawaan (tampilan sama di semua OS)
+    if os.environ.get('VAE_FONT_BAWAAN'):
+        return os.path.join(_FONTDIR, cadangan)
+    for p in (os.path.join(_MACF, mac), os.path.join(_WINF, win) if win else None,
+              os.path.join(_FONTDIR, cadangan)):
+        if p and os.path.exists(p):
+            return p
+    return os.path.join(_FONTDIR, cadangan)
+
+
+SERIF = _cari_font('Georgia.ttf', 'georgia.ttf', 'Gelasio-Regular.ttf')
+SERIF_I = _cari_font('Georgia Italic.ttf', 'georgiai.ttf', 'Gelasio-Italic.ttf')
+SERIF_B = _cari_font('Georgia Bold.ttf', 'georgiab.ttf', 'Gelasio-Bold.ttf')
 EMAS = '#e9c46a'
 KREM = '#f6efe2'
 
@@ -881,18 +898,22 @@ def _srgb(h):
 
 
 # kalibrasi: px per satuan kurva-teks berukuran 1, per font_size 1 (strip teks VSE)
-_KALIB = {'Georgia': 1.375, 'DIN Alternate': 1.383, 'Andale Mono': 1.212}
+# (diukur ulang Des 2026: nilai font sistem cocok dengan pengukuran lama)
+_KALIB = {'georgia': 1.375, 'din alternate': 1.383, 'andale mono': 1.212,
+          'gelasio-italic': 1.219, 'gelasio-bold': 1.265, 'gelasio': 1.257,
+          'barlowsemicondensed': 1.321, 'jetbrainsmono': 1.207}
 
 
 def _k(path):
+    nama = os.path.basename(path).lower()
     for k, v in _KALIB.items():
-        if k in os.path.basename(path):
+        if k in nama:
             return v
-    return 1.37
+    return 1.3
 
 
-DIN = '/System/Library/Fonts/Supplemental/DIN Alternate Bold.ttf'
-MONO = '/System/Library/Fonts/Supplemental/Andale Mono.ttf'
+DIN = _cari_font('DIN Alternate Bold.ttf', None, 'BarlowSemiCondensed-Bold.ttf')
+MONO = _cari_font('Andale Mono.ttf', None, 'JetBrainsMono-Regular.ttf')
 
 GAYA_KAPSI = {
     # serif kiri atas, kata kunci miring emas (diorama, makro, epik)
