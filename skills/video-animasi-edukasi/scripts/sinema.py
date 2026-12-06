@@ -154,10 +154,12 @@ def _setup_komik(sc, cd, w, film):
     film.komik = True
 
 
-def bahan_komik(warna='#f4efe6', gelap=0.12, arsir=0.42, rapat=260.0, tinta='#141414', nama=None):
-    """Material toon noir: terang = warna, bayang tengah = arsiran diagonal, bayang dalam = hitam.
+def bahan_komik(warna='#f4efe6', gelap=0.12, arsir=0.42, rapat=None, tinta='#141414', nama=None, pola='titik'):
+    """Material toon noir: terang = warna, bayang tengah = screentone (pola='titik', ala komik cetak) atau
+    arsiran diagonal (pola='garis'), bayang dalam = hitam.
     Cahaya dihitung dari Diffuse putih (ShaderToRGB), jadi ambangnya tidak tergantung warna benda."""
-    key = ('komik', warna, gelap, arsir, rapat, tinta)
+    rapat = rapat or (900.0 if pola == 'titik' else 260.0)
+    key = ('komik', warna, gelap, arsir, rapat, tinta, pola)
     if nama is None and key in _CACHE_KOMIK:
         return _CACHE_KOMIK[key]
     m = bpy.data.materials.new(nama or f'komik_{warna}')
@@ -178,8 +180,13 @@ def bahan_komik(warna='#f4efe6', gelap=0.12, arsir=0.42, rapat=260.0, tinta='#14
                 L.new(v, n.inputs[i])
         return n.outputs[0]
     asp = FILM.W / FILM.H if FILM else 0.5625
-    garis_ = mth('GREATER_THAN', mth('SINE', mth('MULTIPLY', mth('ADD', mth('MULTIPLY', sep.outputs[0], asp),
-                                                                  sep.outputs[1]), rapat), 0), 0.35)
+    xa = mth('MULTIPLY', sep.outputs[0], asp)
+    if pola == 'titik':        # kisi titik miring 45 derajat: sin(u)*sin(v) di atas ambang = titik tinta
+        u = mth('SINE', mth('MULTIPLY', mth('ADD', xa, sep.outputs[1]), rapat), 0)
+        v = mth('SINE', mth('MULTIPLY', mth('SUBTRACT', xa, sep.outputs[1]), rapat), 0)
+        garis_ = mth('GREATER_THAN', mth('MULTIPLY', u, v), 0.3)
+    else:
+        garis_ = mth('GREATER_THAN', mth('SINE', mth('MULTIPLY', mth('ADD', xa, sep.outputs[1]), rapat), 0), 0.35)
     m_hitam = mth('LESS_THAN', bw.outputs[0], gelap)
     m_arsir = mth('MULTIPLY', mth('LESS_THAN', bw.outputs[0], arsir), garis_)
     def mix(fac, a, b):
@@ -205,8 +212,11 @@ def bahan_komik(warna='#f4efe6', gelap=0.12, arsir=0.42, rapat=260.0, tinta='#14
 _CACHE_KOMIK = {}
 
 
-def bahan_aksen(warna='#ff7a1a', kuat=1.0):
-    """Warna datar tanpa bayangan (aksen oranye komik noir, teks SFX)."""
+KUNING = '#f2b705'          # aksen komik-noir (acuan: kertas krem + kuning)
+
+
+def bahan_aksen(warna=KUNING, kuat=1.0):
+    """Warna datar tanpa bayangan (aksen kuning komik noir, teks SFX)."""
     m = bpy.data.materials.new(f'aksen_{warna}')
     nt = m.node_tree; N = nt.nodes
     for n in list(N):
@@ -218,7 +228,7 @@ def bahan_aksen(warna='#ff7a1a', kuat=1.0):
     return m
 
 
-def sfx(isi, pos, t, ukuran=0.35, warna='#ff7a1a', t_akhir=None, parent=None):
+def sfx(isi, pos, t, ukuran=0.35, warna=KUNING, t_akhir=None, parent=None):
     """Teks efek bunyi komik (HOEK!, DUAR!) yang muncul memantul dan selalu menghadap kamera."""
     o = teks3d(isi, pos, ukuran, bahan_aksen(warna), font=DIN, tebal=0.03, parent=parent, nama='sfx',
                hadap_kamera=True)
@@ -227,6 +237,33 @@ def sfx(isi, pos, t, ukuran=0.35, warna='#ff7a1a', t_akhir=None, parent=None):
     if t_akhir:
         susut(o, t_akhir, 0.2)
     return o
+
+
+def balon(teks, pos, t, t_akhir=None, ukuran=0.08, ekor=(-0.25, -0.9), parent=None, pikiran=False):
+    """Balon dialog komik yang selalu menghadap kamera. '|' = ganti baris. ekor = ujung ekor relatif ukuran
+    balon (x, y), mis. (-0.25, -0.9) ke kiri bawah menuju mulut tokoh. pikiran=True: tanpa ekor runcing,
+    diganti dua bulatan kecil."""
+    baris = teks.split('|')
+    w = max(len(b) for b in baris) * ukuran * 0.62 + ukuran * 2.0
+    h = len(baris) * ukuran * 1.3 + ukuran * 1.5
+    g = grup(pos, parent=parent, nama='balon')
+    c = g.constraints.new('DAMPED_TRACK'); c.target = FILM.cam; c.track_axis = 'TRACK_Z'
+    putih = bahan_aksen('#fbf8f1')
+    isi = cakram(0.5, (0, 0, 0), putih, parent=g, nama='balon_isi')
+    isi.scale = (w, h, 1)
+    ex, ey = ekor[0] * w, ekor[1] * h
+    if pikiran:
+        for k, r in ((0.55, 0.07), (0.85, 0.045)):
+            b = cakram(r * h, (ex * k, ey * k, -0.002), putih, parent=g, nama='balon_ekor')
+    else:
+        prisma([(-0.09 * w, -0.25 * h), (0.07 * w, -0.25 * h), (ex, ey)], 0.001, (0, 0, -0.003), putih,
+               parent=g, nama='balon_ekor')
+    teks3d('\n'.join(baris), (0, 0, 0.003), ukuran, bahan_aksen('#141414'), font=MONO, parent=g, nama='balon_teks')
+    tumbuh(g, t, 0.3, _bunyi=False)
+    _catat(t, 'pop', 0.7)
+    if t_akhir:
+        susut(g, t_akhir, 0.2)
+    return g
 
 
 def _bingkai_panel(path, W, H, tepi=0.03, garis=0.007, kertas='#efe9dd'):
@@ -1081,6 +1118,10 @@ GAYA_KAPSI = {
     'kotak-komik': dict(font=DIN, font_sorot=DIN, ukuran=0.046, rata='LEFT', y=0.07, maks=0.72, baris=3,
                         warna='#141414', sorot='#c8321e', kotak='#f2d16b', bayang=False, maks_kata=9, spasi=2.0,
                         kapital=True, kiri=0.09),
+    # kotak narasi krem bergaris kuning di pojok kiri atas panel aktif (halaman komik-noir multi-panel)
+    'kotak-noir': dict(font=MONO, font_sorot=MONO, ukuran=0.036, rata='LEFT', y=0.25, maks=0.7, baris=3,
+                       warna='#151515', sorot='#b07800', kotak='#f6f1e7', bilah='#f2b705', bayang=False,
+                       maks_kata=10, spasi=1.0, kiri=0.09),
 }
 
 
@@ -1180,6 +1221,12 @@ def _kapsi(se, film, cfg, timing, gaya, ch_base=10):
                                      fps=film.fps, masuk=0.12, naik=False, bayang=False)
                     kb.use_box = True; kb.box_color = (*hex2lin(g['kotak'])[:3], 1.0)
                     kb.box_margin = 0.014
+                    if g.get('bilah'):     # garis tebal berwarna di sisi kiri kotak (spasi berkotak)
+                        bl = _teks_strip(se, f'bilah{n:04d}_{b}', ' ', g['font'], fs,
+                                         ws[0][3] - 0.014 * W - 0.0045 * W - 0.55 * fs, y_atas - b * baris_h,
+                                         g['bilah'], fk0, fk1, ch_base - 6 + b, W, H, fps=film.fps, masuk=0.12,
+                                         naik=False, bayang=False)
+                        bl.use_box = True; bl.box_color = (*hex2lin(g['bilah'])[:3], 1.0); bl.box_margin = 0.0045
                     if hasattr(kb, 'use_outline'):
                         kb.use_outline = False
             for j, (i, w, sor, x, line, lw) in enumerate(ck):
@@ -1191,6 +1238,90 @@ def _kapsi(se, film, cfg, timing, gaya, ch_base=10):
                             ch_base + j, W, H, fps=film.fps, bayang=g.get('bayang', True))
                 n += 1
     return n
+
+
+def _halaman_komik(dio, film, proj, se):
+    """Halaman komik bergulir: setiap potongan kamera (dua kunci berdempet, lihat potong() di contoh)
+    menjadi satu panel. Panel bertumpuk vertikal di kertas krem; panel aktif di tengah layar dan hidup
+    (strip scene), panel sebelum/sesudahnya tampil sebagai gambar diam yang dirender saat build
+    (<proyek>/panel/). Saat potongan, halaman bergulir 0,45 detik ke panel berikutnya.
+    Mengembalikan (channel bebas berikutnya, pecahan tinggi layar puncak panel terkecil)."""
+    import numpy as np
+    W, H = film.res
+    fps, akhir = film.fps, dio.frame_end
+    fcs = [fc for fc in mk._fcurves(FILM.cam) if fc.data_path == 'location']
+    fr = sorted({int(round(k.co[0])) for fc in fcs for k in fc.keyframe_points})
+    cuts = [b for a, b in zip(fr, fr[1:]) if b - a <= 3 and 1 < b < akhir]
+    batas = [1] + cuts + [akhir + 1]
+    seg = [(a, b - 1) for a, b in zip(batas, batas[1:]) if b - 1 > a]
+    pola = film.cfg.get('tinggi_panel', [0.56, 0.5, 0.62])
+    m = round(0.045 * W); pw = W - 2 * m; gut = round(0.022 * H); tb = max(4, round(0.006 * W))
+    hs = [round(pola[i % len(pola)] * H) for i in range(len(seg))]
+    pusat, y = [], 0
+    for h in hs:
+        pusat.append(y + h / 2); y += h + gut
+    # kertas
+    kp = os.path.join(proj, 'kertas.png')
+    px = np.zeros((H, W, 4)); px[..., :3] = _srgb(film.cfg.get('kertas', '#ece5d6')); px[..., 3] = 1
+    _png(kp, px)
+    kt = se.strips.new_image('kertas', kp, 1, 1); kt.frame_final_duration = akhir
+    # gambar diam panel (50%), dirender dari scene Diorama
+    dpan = os.path.join(proj, 'panel'); os.makedirs(dpan, exist_ok=True)
+    r = dio.render
+    simpan = (r.filepath, r.resolution_percentage)
+    if hasattr(r.image_settings, 'media_type'):
+        r.image_settings.media_type = 'IMAGE'
+    r.image_settings.file_format = 'PNG'
+    r.resolution_percentage = 50
+    diam = {}
+    intip = {j: min(b, a + int(0.45 * (b - a))) for j, (a, b) in enumerate(seg)}   # pratinjau: isi sudah muncul
+    for j, (a, b) in enumerate(seg):
+        for f in {intip[j], b}:
+            if (j == 0 and f == intip[j]) or (j == len(seg) - 1 and f == b):
+                continue                     # tidak pernah tampil diam
+            dio.frame_set(f)
+            r.filepath = os.path.join(dpan, f'p{j:02d}_{f:05d}.png')
+            bpy.ops.render.render(write_still=True, scene=dio.name)
+            diam[(j, f)] = r.filepath
+    r.filepath, r.resolution_percentage = simpan
+    print(f'[sinema] halaman komik: {len(seg)} panel, {len(diam)} gambar diam dirender')
+    # bingkai tinta per tinggi panel
+    bingkai = {}
+    for h in set(hs):
+        px = np.zeros((H, W, 4))
+        y0, y1 = (H - h) // 2 - tb, (H + h) // 2 + tb
+        x0, x1 = m - tb, W - m + tb
+        px[y0:y1, x0:x1, :3] = 0.02; px[y0:y1, x0:x1, 3] = 1
+        px[y0 + tb:y1 - tb, x0 + tb:x1 - tb, 3] = 0
+        bingkai[h] = os.path.join(proj, 'panel', f'bingkai_{h}.png'); _png(bingkai[h], px)
+    # status gulir: (frame, indeks panel di tengah)
+    gulir = [(1, 0)]
+    for i, (a, b) in enumerate(seg[1:], 1):
+        gulir += [(a, i - 1), (a + round(0.45 * fps), i)]
+    strips = []
+    for j, (a, b) in enumerate(seg):
+        ch = 2 + 2 * j
+        cy, cx = (H - hs[j]) // 2, m
+        def potong(st, k):
+            st.crop.min_x = st.crop.max_x = int(cx * k); st.crop.min_y = st.crop.max_y = int(cy * k)
+            strips.append((st, j))
+        st = se.strips.new_scene(f'p{j}_hidup', dio, ch, 1)      # isi frame = frame timeline
+        st.frame_final_end = b + 1; st.frame_final_start = a
+        potong(st, 1.0)
+        if (j, intip[j]) in diam and a > 1:
+            st = se.strips.new_image(f'p{j}_awal', diam[(j, intip[j])], ch, 1, fit_method='FIT')
+            st.frame_final_duration = a - 1; potong(st, 0.5)
+        if (j, b) in diam and b < akhir:
+            st = se.strips.new_image(f'p{j}_akhir', diam[(j, b)], ch, b + 1, fit_method='FIT')
+            st.frame_final_duration = akhir - b; potong(st, 0.5)
+        bk = se.strips.new_image(f'p{j}_bingkai', bingkai[hs[j]], ch + 1, 1)
+        bk.frame_final_duration = akhir; bk.blend_type = 'ALPHA_OVER'
+        strips.append((bk, j))
+    for st, j in strips:
+        for f, i in gulir:
+            st.transform.offset_y = -(pusat[j] - pusat[i])
+            st.transform.keyframe_insert('offset_y', frame=f)
+    return 2 + 2 * len(seg) + 1, (H - min(hs)) / 2 / H
 
 
 def _inset(fin, dio, film, proj, ins, se, ch):
@@ -1294,17 +1425,24 @@ def final(film, cfg, timing, proj):
         _latar_radial(lp, W, H, *cfg.get('latar', ('#2f4558', '#121c25')))
         lb = se.strips.new_image('latar', lp, ch, 1); lb.frame_final_duration = dio.frame_end
         ch += 1
-    st = se.strips.new_scene('diorama', dio, ch, 1)
-    st.frame_final_duration = dio.frame_end
-    st.blend_type = 'ALPHA_OVER'
-    ch += 1
-    vpath = os.path.join(proj, 'vinyet.png')
-    _vinyet(vpath, W, H, *((0.45, 0.25, 0.7) if iso else ()))
-    vi = se.strips.new_image('vinyet', vpath, ch, 1)
-    vi.frame_final_duration = dio.frame_end
-    vi.blend_type = 'ALPHA_OVER'
     komik = cfg.get('gaya') == 'komik'
-    if komik:
+    halaman = komik and cfg.get('halaman', True)
+    if halaman:
+        ch, atas = _halaman_komik(dio, film, proj, se)
+        gk = dict(GAYA_KAPSI['kotak-noir']); gk['y'] = atas + 0.03
+        GAYA_KAPSI['kotak-noir-halaman'] = gk
+    else:
+        st = se.strips.new_scene('diorama', dio, ch, 1)
+        st.frame_final_duration = dio.frame_end
+        st.blend_type = 'ALPHA_OVER'
+        ch += 1
+    if not halaman:
+        vpath = os.path.join(proj, 'vinyet.png')
+        _vinyet(vpath, W, H, *((0.45, 0.25, 0.7) if iso else ()))
+        vi = se.strips.new_image('vinyet', vpath, ch, 1)
+        vi.frame_final_duration = dio.frame_end
+        vi.blend_type = 'ALPHA_OVER'
+    if komik and not halaman:
         bp = os.path.join(proj, 'bingkai.png')
         _bingkai_panel(bp, W, H)
         bk = se.strips.new_image('bingkai', bp, ch + 1, 1)
@@ -1312,8 +1450,8 @@ def final(film, cfg, timing, proj):
     if cfg.get('inset'):
         _inset(fin, dio, film, proj, cfg['inset'], se, 5)
     _hud(se, film, cfg, timing)
-    bawaan = 'kotak-komik' if komik else ('tebal-bawah' if iso else 'serif-kiri-atas')
-    n = _kapsi(se, film, cfg, timing, cfg.get('gaya_kapsi', bawaan), ch_base=20 if komik else 10)
+    bawaan = ('kotak-noir-halaman' if halaman else 'kotak-komik') if komik else ('tebal-bawah' if iso else 'serif-kiri-atas')
+    n = _kapsi(se, film, cfg, timing, cfg.get('gaya_kapsi', bawaan), ch_base=max(20, ch + 7) if komik else 10)
     try:
         for wm in bpy.data.window_managers:
             for win in wm.windows:

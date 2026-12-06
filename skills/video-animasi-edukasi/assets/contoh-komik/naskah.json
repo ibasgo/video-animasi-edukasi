@@ -4,7 +4,10 @@
   "gaya": "komik",
   "palet": "malam",
   "fps": 30,
-  "resolusi": [1080, 1920],
+  "resolusi": [
+    1080,
+    1920
+  ],
   "suara": {
     "mesin": "elevenlabs",
     "eleven_voice": "THv4P0RGwO160U4WGB6c",
@@ -13,31 +16,47 @@
   "jeda_awal": 0.4,
   "jeda_akhir": 0.7,
   "shots": [
-    {"id": "s01",
-     "narasi": "Musim panas 1906. Di sebuah rumah mewah di Oyster Bay, enam dari sebelas penghuninya tiba-tiba terserang demam tifoid.",
-     "ucapan": "Musim panas, sembilan belas nol enam. Di sebuah rumah mewah di Oyster Bay, enam dari sebelas penghuninya tiba-tiba terserang demam tifoid.",
-     "kapsi": "Musim panas *1906.* Rumah mewah di Oyster Bay. *Enam dari sebelas* penghuninya terserang *tifoid.*"},
-    {"id": "s02",
-     "narasi": "Airnya bersih. Makanannya tampak aman. Lalu penyelidik sanitasi George Soper menemukan satu benang merah: sang juru masak.",
-     "ucapan": "Airnya bersih. Makanannya tampak aman. Lalu penyelidik sanitasi, George Soper, menemukan satu benang merah: sang juru masak.",
-     "kapsi": "Airnya bersih. Makanannya aman. Penyelidik *George Soper* menemukan benang merah: *sang juru masak.*"},
-    {"id": "s03",
-     "narasi": "Namanya Mary Mallon. Ke mana pun ia bekerja, tifoid ikut muncul. Padahal ia sendiri tidak pernah sakit.",
-     "kapsi": "Namanya *Mary Mallon.* Ke mana pun ia bekerja, *tifoid ikut muncul.* Padahal ia *tidak pernah sakit.*"},
-    {"id": "s04",
-     "narasi": "Mary adalah pembawa tanpa gejala. Bakteri Salmonella Typhi hidup di tubuhnya, lalu berpindah lewat tangan ke makanan yang ia sajikan.",
-     "ucapan": "Mary adalah pembawa tanpa gejala. Bakteri Salmonella Tifi hidup di tubuhnya, lalu berpindah lewat tangan ke makanan yang ia sajikan.",
-     "kapsi": "Mary adalah *pembawa tanpa gejala.* Bakteri *Salmonella Typhi* berpindah lewat *tangan* ke makanan."},
-    {"id": "s05",
-     "narasi": "Tahun 1907 ia diisolasi di Pulau North Brother. Setelah dilepas, ia memasak lagi dengan nama lain, dan wabah muncul di sebuah rumah sakit bersalin.",
-     "ucapan": "Tahun sembilan belas nol tujuh ia diisolasi di Pulau North Brother. Setelah dilepas, ia memasak lagi dengan nama lain, dan wabah muncul di sebuah rumah sakit bersalin.",
-     "kapsi": "*1907:* diisolasi di Pulau North Brother. Dilepas, memasak lagi dengan *nama lain,* dan *wabah muncul lagi.*"},
-    {"id": "s06",
-     "narasi": "Ia diisolasi sekitar dua puluh enam tahun, sampai wafat pada 1938. Sedikitnya lima puluh satu kasus dikaitkan dengannya.",
-     "ucapan": "Ia diisolasi sekitar dua puluh enam tahun, sampai wafat pada sembilan belas tiga puluh delapan. Sedikitnya lima puluh satu kasus dikaitkan dengannya.",
-     "kapsi": "Diisolasi sekitar *26 tahun,* sampai wafat pada 1938. Sedikitnya *51 kasus* dikaitkan dengannya."},
-    {"id": "s07",
-     "narasi": "Kasus ini mengajarkan dua hal: orang yang tampak sehat pun bisa menularkan penyakit, dan kesehatan masyarakat harus tetap adil bagi pasiennya.",
-     "kapsi": "Orang yang *tampak sehat* pun bisa menularkan. Dan kesehatan masyarakat harus tetap *adil.*"}
-  ]
+    {
+      "id": "s01",
+      "narasi": "Musim panas 1906. Di sebuah rumah mewah di Oyster Bay, enam dari sebelas penghuninya tiba-tiba terserang demam tifoid.",
+      "ucapan": "Musim panas, sembilan belas nol enam. Di sebuah rumah mewah di Oyster Bay, enam dari sebelas penghuninya tiba-tiba terserang demam tifoid.",
+      "kapsi": "Musim panas *1906.* Rumah mewah di Oyster Bay. *Enam dari sebelas* penghuninya terserang *tifoid.*"
+    },
+    {
+      "id": "s02",
+      "narasi": "Airnya bersih. Makanannya tampak aman. Lalu penyelidik sanitasi George Soper menemukan satu benang merah: sang juru masak.",
+      "ucapan": "Airnya bersih. Makanannya tampak aman. Lalu penyelidik sanitasi, George Soper, menemukan satu benang merah: sang juru masak.",
+      "kapsi": "Airnya bersih. Makanannya aman. Penyelidik *George Soper* menemukan benang merah: *sang juru masak.*"
+    },
+    {
+      "id": "s03",
+      "narasi": "Namanya Mary Mallon. Ke mana pun ia bekerja, tifoid ikut muncul. Padahal ia sendiri tidak pernah sakit.",
+      "kapsi": "Namanya *Mary Mallon.* Ke mana pun ia bekerja, *tifoid ikut muncul.* Padahal ia *tidak pernah sakit.*"
+    },
+    {
+      "id": "s04",
+      "narasi": "Mary adalah pembawa tanpa gejala. Bakteri Salmonella Typhi hidup di tubuhnya, lalu berpindah lewat tangan ke makanan yang ia sajikan.",
+      "ucapan": "Mary adalah pembawa tanpa gejala. Bakteri Salmonella Tifi hidup di tubuhnya, lalu berpindah lewat tangan ke makanan yang ia sajikan.",
+      "kapsi": "Mary adalah *pembawa tanpa gejala.* Bakteri *Salmonella Typhi* berpindah lewat *tangan* ke makanan."
+    },
+    {
+      "id": "s05",
+      "narasi": "Tahun 1907 ia diisolasi di Pulau North Brother. Setelah dilepas, ia memasak lagi dengan nama lain, dan wabah muncul di sebuah rumah sakit bersalin.",
+      "ucapan": "Tahun sembilan belas nol tujuh ia diisolasi di Pulau North Brother. Setelah dilepas, ia memasak lagi dengan nama lain, dan wabah muncul di sebuah rumah sakit bersalin.",
+      "kapsi": "*1907:* diisolasi di Pulau North Brother. Dilepas, memasak lagi dengan *nama lain,* dan *wabah muncul lagi.*"
+    },
+    {
+      "id": "s06",
+      "narasi": "Ia diisolasi sekitar dua puluh enam tahun, sampai wafat pada 1938. Sedikitnya lima puluh satu kasus dikaitkan dengannya.",
+      "ucapan": "Ia diisolasi sekitar dua puluh enam tahun, sampai wafat pada sembilan belas tiga puluh delapan. Sedikitnya lima puluh satu kasus dikaitkan dengannya.",
+      "kapsi": "Diisolasi sekitar *26 tahun,* sampai wafat pada 1938. Sedikitnya *51 kasus* dikaitkan dengannya."
+    },
+    {
+      "id": "s07",
+      "narasi": "Kasus ini mengajarkan dua hal: orang yang tampak sehat pun bisa menularkan penyakit, dan kesehatan masyarakat harus tetap adil bagi pasiennya.",
+      "kapsi": "Orang yang *tampak sehat* pun bisa menularkan. Dan kesehatan masyarakat harus tetap *adil.*"
+    }
+  ],
+  "musik": "~/.config/video-animasi-edukasi/musik/noir-detektif.mp3",
+  "kualitas": "penuh"
 }

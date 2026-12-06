@@ -189,15 +189,26 @@ tanpa DOF, cahaya `sn.tata_cahaya_studio()`, teks narasi `tebal-bawah` (DIN, kun
 
 ## Mode komik-noir (`"gaya": "komik"`)
 
-Pakai `sn` yang sama. Tampilan: warna datar (Standard), garis tinta Freestyle, tanpa DOF/bloom, bingkai panel
-kertas, dan teks narasi `kotak-komik` (kotak kuning, huruf kapital hitam, `*kata*` merah-oranye).
-- Bahan: `sn.bahan_komik(warna)` (terang = warna, bayang tengah = arsiran diagonal, bayang dalam = hitam),
-  `sn.bahan_aksen('#ff7a1a')` (warna datar untuk aksen, jendela menyala, teks), `sn.sfx('WABAH!', pos, t)`.
+Pakai `sn` yang sama. Tampilan meniru acuan Motionformat: **halaman komik bergulir**, yaitu kolom panel bertumpuk
+di kertas krem. Panel aktif ada di tengah dan hidup, panel sebelum dan sesudahnya mengintip di atas dan bawah. Warna
+datar (Standard), garis tinta Freestyle, arsiran titik (screentone), aksen **kuning**, dan kotak narasi krem bergaris
+kuning (`kotak-noir`, huruf mono, `*kata*` kuning tua) di pojok kiri atas panel.
+- **Panel = potongan kamera.** Bangun set terpisah (x = 0, 20, 40, ...) dan potong kamera dengan dua kunci berdempet
+  (helper `potong()` di `assets/contoh-komik/adegan.py`). Setiap potongan otomatis jadi panel baru, dan halaman
+  bergulir 0,45 detik ke panel itu. Potongan ±1 kali per 1–2 kalimat, sesuai acuan.
+- Gambar diam panel tetangga dirender saat build ke `<proyek>/panel/` (beberapa detik per panel). Bingkai panel
+  dipotong dari tengah layar, jadi **taruh pokok gambar di tengah 50–60% tinggi layar**. Pinggir atas dan bawah
+  terpotong (tinggi panel bergantian 56/50/62% layar, ubah lewat `"tinggi_panel"`).
+- Bahan: `sn.bahan_komik(warna)` (terang = warna, bayang tengah = titik screentone, bayang dalam = hitam;
+  `pola='garis'` untuk arsiran diagonal), `sn.bahan_aksen(sn.KUNING)`, `sn.sfx('WABAH!', pos, t)`.
+- Balon dialog: `sn.balon('Saya|sehat kok!', pos, t, t_akhir, ukuran=0.065, ekor=(0.45, -0.75))`.
+  `|` = ganti baris, `ekor` = arah ujung ekor ke mulut tokoh, `pikiran=True` untuk balon pikiran. Taruh di dalam
+  area tengah panel dan cek dengan `--cek`. Isi dialog harus sesuai fakta sejarah atau jelas fiktif.
 - Cahaya: satu lampu SUN tajam (angle ±1,5°, energi ±3) dari arah kamera agak samping; tanpa `tata_cahaya_studio`.
-- Pindah panel: bangun set terpisah (x = 0, 20, 40, ...) lalu potong kamera dengan kunci CONSTANT
-  (lihat helper `potong()` di `assets/contoh-komik/adegan.py`). Opsi naskah: `tebal_tinta` (bawaan 1,5),
-  `latar_komik` (bawaan #1a1a1a).
-- Render ±0,6–0,9 dtk/frame pada 1080×1920 (Freestyle menambah sedikit waktu).
+- Opsi naskah: `"halaman": false` (kembali ke satu panel penuh layar + `kotak-komik`), `tebal_tinta` (1,5),
+  `latar_komik` (#1a1a1a, latar di dalam panel), `kertas` (#ece5d6).
+- Render ±0,7–1 dtk/frame pada 1080×1920 (`"kualitas": "penuh"` ±2×). Panel tetangga berupa gambar diam, jadi
+  hampir tidak menambah waktu render.
 
 ## Versi portrait (9:16) dari video yang sama
 Pengguna sering meminta versi landscape dan portrait sekaligus. Jangan menulis dua adegan terpisah:

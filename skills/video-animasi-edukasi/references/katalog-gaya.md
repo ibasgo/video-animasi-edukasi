@@ -43,7 +43,7 @@ Render = perkiraan untuk 100 detik, 1080×1920, Mac M4, mode cepat.
 | `kartun-datar` | tokoh vektor sederhana, warna lembut, satu kata besar tebal di bawah tengah | kebiasaan sehari-hari, tubuh manusia | **siap** (palet stiker/malam) |
 | `peta-kartun` | peta cerah biru-hijau, awan kecil, bendera, label "stiker" kuning bergaris tebal | geografi, negara, pulau | **sebagian** (perlu data garis pantai sederhana) |
 | `peta-antik-tokoh` | peta perkamen + tokoh kartun bulat berkostum, tahun besar serif | sejarah wilayah, perjanjian | **sebagian** (perlu tekstur perkamen, tokoh bulat) |
-| `komik-noir` | 3D toon hitam-putih berarsir + garis tinta, aksen oranye, kotak narasi kuning, efek bunyi (UHUK!, WABAH!) | kasus kesehatan, cerita kejadian, kisah detektif | **siap** (`"gaya": "komik"`, contoh `assets/contoh-komik/`, render ±20–30 mnt) |
+| `komik-noir` | halaman komik bergulir multi-panel di kertas krem, 3D toon screentone + garis tinta, aksen kuning, kotak narasi krem bergaris kuning, balon dialog, efek bunyi (UHUK!, WABAH!) | kasus kesehatan, cerita kejadian, kisah detektif | **siap** (`"gaya": "komik"`, contoh `assets/contoh-komik/`, render ±20–30 mnt) |
 | `pixel-rpg` | piksel, UI game (bar HP, kotak dialog, menu) | analogi tubuh/penyakit sebagai pertempuran | **belum** (perlu modul piksel) |
 | `ilustrasi-infografis` | ilustrasi lukis + diagram anatomi tipis di latar biru gelap | hewan, anatomi | **sebagian** (diagram bisa; ilustrasi lukis butuh gambar PNG) |
 | `dongeng-buku` / `dongeng-lembut` | ilustrasi gaya buku cerita/anime lembut, gelembung dialog | cerita rakyat | **belum**: butuh gambar ilustrasi (PNG) dari pengguna atau generator gambar; Blender hanya menganimasikan |
@@ -52,7 +52,7 @@ Render = perkiraan untuk 100 detik, 1080×1920, Mac M4, mode cepat.
 - `serif-kiri-atas`: Georgia, kata kunci miring emas (diorama, makro, epik). **siap**
 - `tebal-bawah`: 1–3 kata besar sans tebal di bawah tengah, kata kunci kuning (kartun, isometrik, potongan).
 - `mono-hud`: huruf mono kecil kiri atas seperti log alat (trail-cam, termal).
-- `kotak-komik`: kotak narasi kuning di pojok panel (komik-noir).
+- `kotak-noir`: kotak narasi krem bergaris kuning di pojok panel aktif (komik-noir, bawaan). `kotak-komik`: kotak kuning kapital (versi lama, `"halaman": false`).
 
 ## Cara memilih
 1. Topik mesin/alat → `isometrik-teknis`; konstruksi/lapisan → `potongan-lapisan`.

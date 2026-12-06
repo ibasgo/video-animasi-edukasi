@@ -53,7 +53,8 @@ Video referensi hanya untuk analisis lokal dan tidak boleh dipakai ulang.
   - bakteri sebagai tokoh berwajah;
   - jam sebagai penanda waktu;
   - potongan rata-rata 1 detik.
-  Versi kita (v0.3.0) baru satu panel 3D penuh layar dan perlu ditingkatkan.
+  Sejak v0.5.0 versi kita meniru ini: halaman bergulir, screentone, palet krem-kuning, kotak narasi, dan balon dialog.
+  Yang belum ada: tokoh berwajah ekspresif dan jam sebagai penanda waktu (bisa dibuat manual di adegan).
 - Video tanpa potongan memakai **satu set yang terus berubah**. Kameranya meluncur, menyelam, dan keluar lagi. Pola ini sudah benar di sinema dan isometrik.
 
 ## Kesenjangan skill (urut dampak)

@@ -6,7 +6,7 @@ rad = math.radians
 K = sn.kamera
 KM = sn.bahan_komik
 PUTIH, ABU, GELAP = KM('#f4efe6'), KM('#b9b2a6'), KM('#6d6860')
-ORANYE = sn.bahan_aksen('#ff7a1a')
+ORANYE = sn.bahan_aksen(sn.KUNING)   # aksen kuning (acuan noir)
 MERAH = sn.bahan_aksen('#d1361f')
 HITAM = sn.bahan_aksen('#141414')
 KUNING = sn.bahan_aksen('#ffd27a', 1.5)
@@ -91,6 +91,7 @@ sn.tumbuh(mary, s.word('benang') - 0.3, 0.4)
 benang = sn.garis([(X - 0.9, -0.5, 0.75), (X, -0.2, 1.05), (X + 0.95, 0.4, 0.8)], 0.012, MERAH, datar=False)
 sn.gambar(benang, s.word('benang'), 0.9)
 sn.sfx('!', (X + 1.0, 0.45, 1.35), s.word('juru'), 0.35)
+sn.balon('Saya|sehat kok!', (X + 0.4, 0.45, 1.3), s.word('juru') + 0.7, s.t1 - 0.15, ukuran=0.065, ekor=(0.45, -0.75))
 potong(s.t0, lama, ((X - 1.6, -3.4, 1.7), (X, 0, 0.85)))
 K(s.word('penyelidik'), (X - 1.3, -2.9, 1.3), (X - 0.4, 0, 0.75))
 K(s.word('juru'), (X - 0.2, -2.8, 1.35), (X + 0.6, 0.2, 0.75))

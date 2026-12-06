@@ -129,6 +129,8 @@ if cek:
     r.image_settings.file_format = 'PNG'
     r.resolution_percentage = 50
     sc.render.resolution_percentage = 50
+    if SINEMA and out.sequence_editor and any(st.name.endswith('_hidup') for st in out.sequence_editor.strips_all):
+        sc.render.resolution_percentage = 100   # halaman komik: potongan panel hidup dihitung pada 100% scene Diorama
     for tok in cek.split(','):
         t = float(tok)
         out.frame_set(film.f(t))
