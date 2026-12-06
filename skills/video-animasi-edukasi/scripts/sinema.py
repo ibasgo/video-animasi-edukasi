@@ -1240,6 +1240,10 @@ def _kapsi(se, film, cfg, timing, gaya, ch_base=10):
     return n
 
 
+def ch_kapsi_maks(se):
+    return max((st.channel for st in se.strips_all), default=1)
+
+
 def _halaman_komik(dio, film, proj, se):
     """Halaman komik bergulir: setiap potongan kamera (dua kunci berdempet, lihat potong() di contoh)
     menjadi satu panel. Panel bertumpuk vertikal di kertas krem; panel aktif di tengah layar dan hidup
@@ -1407,6 +1411,71 @@ def _hud(se, film, cfg, timing, ch=40):
                         '#9aa7b3', f0, f1, ch + 6, W, H, fps=film.fps, naik=False, bayang=False)
 
 
+MEREK_DIR = os.path.expanduser('~/.config/video-animasi-edukasi/merek')
+
+
+def _merek(fin, se, film, cfg, ch):
+    """Logo tim (watermark kanan atas, kecil, transparan 85%) + kartu penutup 1,6 detik (logo besar, nama, akun).
+    Dibaca dari ~/.config/video-animasi-edukasi/merek/merek.json; naskah "merek": false mematikan,
+    "penutup": false hanya mematikan kartu penutup."""
+    mj = os.path.join(MEREK_DIR, 'merek.json')
+    if cfg.get('merek') is False or not os.path.exists(mj):
+        return
+    import json as _json
+    mk_ = _json.load(open(mj))
+    W, H = film.res
+    terang = cfg.get('gaya') == 'komik' and cfg.get('halaman', True)          # kertas krem: logo pekat
+    lp = os.path.join(MEREK_DIR, mk_['logo'] if terang else mk_.get('logo_terang', mk_['logo']))
+    if not os.path.exists(lp):
+        print('[sinema] PERINGATAN: logo tidak ditemukan:', lp); return
+    akhir = fin.frame_end
+    img = bpy.data.images.load(lp); lw, lh = img.size; bpy.data.images.remove(img)
+    # watermark: kanan atas (aman dari tombol & caption Reels); kiri atas bila ada inset di kanan atas
+    lebar = 0.11 * W; k = lebar / lw
+    kiri = cfg.get('inset') and cfg['inset'].get('x', 0.8) > 0.6 and cfg['inset'].get('y', 0.2) < 0.4
+    wm = se.strips.new_image('logo', lp, ch, 1, fit_method='ORIGINAL')
+    wm.frame_final_duration = akhir
+    wm.transform.scale_x = wm.transform.scale_y = k
+    wm.transform.offset_x = (-1 if kiri else 1) * (W / 2 - 0.055 * W - lebar / 2)
+    wm.transform.offset_y = H / 2 - 0.065 * H - lh * k / 2
+    wm.blend_type = 'ALPHA_OVER'
+    wm.blend_alpha = 0.0; wm.keyframe_insert('blend_alpha', frame=film.f(0.4))
+    wm.blend_alpha = 0.85; wm.keyframe_insert('blend_alpha', frame=film.f(0.9))
+    if cfg.get('penutup') is False:
+        return
+    # kartu penutup setelah narasi selesai: video diperpanjang
+    ekor = 1.6
+    n = round(ekor * film.fps)
+    f0 = akhir + 1
+    fin.frame_end = akhir + n
+    cfg['_ekor'] = ekor                                   # bunyi.py memperpanjang musik + ding
+    latar = '#ece5d6' if terang else '#10161b'
+    teks_w, teks2_w = ('#151515', '#6b5a2e') if terang else ('#f3efe6', '#8fb8ff')
+    import numpy as np
+    bp = os.path.join(os.path.dirname(lp), f'latar_{latar[1:]}_{W}x{H}.png')
+    if not os.path.exists(bp):
+        px = np.zeros((H, W, 4)); px[..., :3] = _srgb(latar); px[..., 3] = 1; _png(bp, px)
+    bg = se.strips.new_image('penutup_latar', bp, ch + 1, f0); bg.frame_final_duration = n
+    bg.blend_type = 'ALPHA_OVER'
+    bg.blend_alpha = 0.0; bg.keyframe_insert('blend_alpha', frame=f0)
+    bg.blend_alpha = 1.0; bg.keyframe_insert('blend_alpha', frame=f0 + 6)
+    lg = se.strips.new_image('penutup_logo', lp, ch + 2, f0 + 3, fit_method='ORIGINAL')
+    lg.frame_final_duration = n - 3
+    k2 = 0.38 * W / lw
+    lg.transform.scale_x = lg.transform.scale_y = k2; lg.transform.offset_y = 0.06 * H
+    lg.blend_type = 'ALPHA_OVER'
+    lg.blend_alpha = 0.0; lg.keyframe_insert('blend_alpha', frame=f0 + 3)
+    lg.blend_alpha = 1.0; lg.keyframe_insert('blend_alpha', frame=f0 + 11)
+    y_nama = H / 2 + 0.06 * H - lh * k2 / 2 - 0.035 * H     # di bawah logo (y dari bawah layar)
+    _teks_strip(se, 'penutup_nama', mk_.get('nama', ''), DIN, round(0.047 * H), W / 2, y_nama,
+                teks_w, f0 + 6, f0 + n, ch + 3, W, H, rata='CENTER', fps=film.fps, masuk=0.25, keluar=0.07,
+                bayang=False)
+    if mk_.get('akun'):
+        _teks_strip(se, 'penutup_akun', mk_['akun'], MONO, round(0.026 * H), W / 2, y_nama - 0.06 * H,
+                    teks2_w, f0 + 10, f0 + n, ch + 4, W, H, rata='CENTER', fps=film.fps, masuk=0.25,
+                    keluar=0.0, bayang=False)
+
+
 def final(film, cfg, timing, proj):
     """Bangun scene 'Final': rekaman diorama (+ latar) + vinyet + HUD + teks narasi kata demi kata.
     Narasi diambil dari field 'kapsi' tiap shot (atau 'narasi'); *kata* = kata kunci berwarna."""
@@ -1452,6 +1521,7 @@ def final(film, cfg, timing, proj):
     _hud(se, film, cfg, timing)
     bawaan = ('kotak-noir-halaman' if halaman else 'kotak-komik') if komik else ('tebal-bawah' if iso else 'serif-kiri-atas')
     n = _kapsi(se, film, cfg, timing, cfg.get('gaya_kapsi', bawaan), ch_base=max(20, ch + 7) if komik else 10)
+    _merek(fin, se, film, cfg, max(ch_kapsi_maks(se) + 1, 60))
     try:
         for wm in bpy.data.window_managers:
             for win in wm.windows:

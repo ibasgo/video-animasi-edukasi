@@ -301,7 +301,10 @@ def _path(proj, p):
 def campur(proj, cfg, timing, kej):
     """Tulis audio/efek.wav dan audio/campuran.wav; kembalikan path campuran + ringkasan."""
     nar = baca(os.path.join(proj, 'audio', 'narasi.wav'))
-    n = max(len(nar), int(timing['total'] * SR))
+    ekor = cfg.get('_ekor', 0)                 # kartu penutup (sinema._merek): musik lanjut + ding
+    n = max(len(nar), int((timing['total'] + ekor) * SR))
+    if ekor:
+        kej = list(kej) + [(timing['total'] + 0.1, 'ding', 0.8, True)]
     nar = np.pad(nar, (0, n - len(nar)))
     l_nar = lufs(nar)
     info = {'lufs_narasi': round(l_nar, 1)}

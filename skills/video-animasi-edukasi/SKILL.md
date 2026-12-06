@@ -134,6 +134,17 @@ dan memasangnya sebagai satu strip suara. Daftar efek tercetak di log build dan 
   pustaka, dan tidak dibuat ulang bila namanya sudah ada.
 - Acuan angka sound design ada di `references/analisis-motionformat.md`.
 
+## Merek tim (logo + kartu penutup, otomatis)
+Bila `~/.config/video-animasi-edukasi/merek/merek.json` ada (`nama`, `akun`, `logo`, `logo_terang`, file PNG di
+folder yang sama), setiap video gaya 3D mendapat:
+- **watermark** logo kecil di kanan atas (lebar 11% layar, transparan 85%). Posisi ini aman dari tombol dan caption
+  Instagram Reels. Bila ada inset di kanan atas, logo pindah ke kiri atas. Gaya gelap memakai `logo_terang`.
+- **kartu penutup 1,6 detik** setelah narasi selesai: logo besar, nama tim, akun, musik berlanjut, dan bunyi ding.
+  Tidak ada logo di awal video, karena detik pertama untuk hook.
+- `"merek": false` di naskah mematikan semuanya; `"penutup": false` hanya mematikan kartu penutup.
+Pengguna sekarang: Numera Data (@numera_data), untuk Instagram tim. Logo 377 px hanya cukup untuk ukuran kecil;
+minta versi ≥1000 px atau SVG bila kartu penutup terlihat buram.
+
 ## Pilih gaya dulu: `references/katalog-gaya.md`
 
 Ada ±20 gaya dari channel acuan (diorama 3D, isometrik teknis, potongan lapisan, voxel,
