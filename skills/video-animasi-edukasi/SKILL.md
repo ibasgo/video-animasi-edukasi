@@ -112,7 +112,9 @@ Jika pengguna membuka `scene.blend` di Blender dengan add-on MCP aktif, konektor
 
 Hasil bedah 25 Shorts referensi: durasi ±48 detik, bahasa santai menyapa "kamu", musik latar selalu ada (±15 dB di
 bawah suara), efek bunyi 4–10/menit menempel pada kata kunci, variasi nada narator ≥4,3 semiton. Baca sebelum menulis
-naskah. Untuk referensi baru: `~/.config/video-animasi-edukasi/analisis/.venv/bin/python $SK/scripts/analisis_referensi.py <folder mp4>`.
+naskah. Untuk referensi baru, buat dulu lingkungannya (±1 GB, hapus lagi setelah selesai):
+`uv venv -p 3.12 ~/.config/video-animasi-edukasi/analisis/.venv && uv pip install -p ~/.config/video-animasi-edukasi/analisis/.venv demucs faster-whisper scenedetect[opencv] librosa soundfile pyloudnorm`,
+lalu `~/.config/video-animasi-edukasi/analisis/.venv/bin/python $SK/scripts/analisis_referensi.py <folder mp4>`.
 
 ## Lapisan suara (otomatis, `scripts/bunyi.py`)
 build.py mencampur narasi + efek bunyi + musik + suasana menjadi `audio/campuran.wav` (−15 LUFS, puncak ≤ −1 dB)
