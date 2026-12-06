@@ -61,6 +61,7 @@ idx_sakit = [0, 2, 3, 6, 8, 9]
 te = s.word('enam')
 for k, i in enumerate(idx_sakit):
     sn.tumbuh(sakit[i], te + k * 0.15, 0.3)
+    sn.susut(pion[i], te + k * 0.15 + 0.05, 0.12)   # jangan menumpuk dua benda berimpit (z-fighting = kedip)
     sn.susut(sakit[i], S['s02'].t0, 0.05)
 sn.sfx('UHUK!', (0.75, -0.75, 0.75), s.word('terserang'), 0.22, t_akhir=s.t1 - 0.2)
 K(0.0, (-2.4, -5.0, 1.7), (0, 0.2, 0.45), lens=40)

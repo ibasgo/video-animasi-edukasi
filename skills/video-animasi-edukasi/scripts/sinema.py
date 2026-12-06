@@ -1244,6 +1244,29 @@ def ch_kapsi_maks(se):
     return max((st.channel for st in se.strips_all), default=1)
 
 
+def _stabilkan_komik(dio):
+    """Shader komik memakai ambang tajam (terang / titik / hitam), jadi derau kecil bayangan lembut EEVEE
+    (jitter, tracing, resolusi peta bayangan yang berubah saat kamera bergerak) menjadi kedip antar-frame.
+    Komik memakai bayangan keras dan stabil, tanpa motion blur (komik memang tidak kabur)."""
+    dio.render.use_motion_blur = False
+    cd = FILM.cam.data                       # set komik berukuran meter: jarak klip lebih ketat = kedalaman lebih presisi
+    cd.clip_start, cd.clip_end = max(cd.clip_start, 0.1), min(cd.clip_end, 150)
+    e = dio.eevee
+    for k, v in (('shadow_ray_count', 1), ('shadow_step_count', 1), ('shadow_resolution_scale', 1.0)):
+        if hasattr(e, k):
+            setattr(e, k, v)
+    for L in bpy.data.lights:
+        for k, v in (('use_shadow_jitter', False), ('shadow_jitter_overblur', 0.0), ('shadow_filter_radius', 0.0),
+                     ('shadow_maximum_resolution', 0.0005), ('shadow_soft_size', 0.0)):
+            if hasattr(L, k):
+                try:
+                    setattr(L, k, v)
+                except Exception:
+                    pass
+        if L.type == 'SUN':
+            L.angle = 0.0
+
+
 def _halaman_komik(dio, film, proj, se):
     """Halaman komik bergulir: setiap potongan kamera (dua kunci berdempet, lihat potong() di contoh)
     menjadi satu panel. Panel bertumpuk vertikal di kertas krem; panel aktif di tengah layar dan hidup
@@ -1278,7 +1301,7 @@ def _halaman_komik(dio, film, proj, se):
     r.image_settings.file_format = 'PNG'
     r.resolution_percentage = 50
     diam = {}
-    intip = {j: min(b, a + int(0.45 * (b - a))) for j, (a, b) in enumerate(seg)}   # pratinjau: isi sudah muncul
+    intip = {j: a for j, (a, b) in enumerate(seg)}   # pratinjau = frame pertama: tidak ada benda yang muncul-hilang saat panel mulai hidup
     for j, (a, b) in enumerate(seg):
         for f in {intip[j], b}:
             if (j == 0 and f == intip[j]) or (j == len(seg) - 1 and f == b):
@@ -1496,6 +1519,8 @@ def final(film, cfg, timing, proj):
         ch += 1
     komik = cfg.get('gaya') == 'komik'
     halaman = komik and cfg.get('halaman', True)
+    if komik:
+        _stabilkan_komik(dio)
     if halaman:
         ch, atas = _halaman_komik(dio, film, proj, se)
         gk = dict(GAYA_KAPSI['kotak-noir']); gk['y'] = atas + 0.03

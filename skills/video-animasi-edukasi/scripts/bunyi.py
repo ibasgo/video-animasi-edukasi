@@ -13,8 +13,8 @@ Opsi naskah.json:
   "volume_efek": 1.0               pengali keras efek
   "kepadatan_efek": 8              maksimum efek per menit (acuan Motionformat: median 4, gaya cepat 9-13)
   "musik": "musik/latar.mp3"       musik latar (diulang bila lebih pendek)
-  "musik_db": -12                  musik saat narator diam, relatif ke narasi
-  "ducking_db": 3.5                musik dikecilkan lagi saat narator bicara
+  "musik_db": -7                   musik saat narator diam, relatif ke narasi
+  "ducking_db": 3.0                musik dikecilkan lagi saat narator bicara
   "suasana": "musik/hujan.mp3"     lapisan suasana (opsional), "suasana_db": -24
   "lufs": -15                      kekerasan akhir (YouTube menormalkan ke -14)
 """
@@ -319,7 +319,7 @@ def campur(proj, cfg, timing, kej):
         json.dump({'efek': info['efek']}, open(os.path.join(proj, 'audio', 'efek.json'), 'w'), indent=0)
 
     bicara = selubung_bicara(nar, n)
-    for kunci, db0, duck in (('musik', cfg.get('musik_db', -12), cfg.get('ducking_db', 3.5)),
+    for kunci, db0, duck in (('musik', cfg.get('musik_db', -7), cfg.get('ducking_db', 3.0)),
                              ('suasana', cfg.get('suasana_db', -24), 0)):
         p = cfg.get(kunci)
         if not p:

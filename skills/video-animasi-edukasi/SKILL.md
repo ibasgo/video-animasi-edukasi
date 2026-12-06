@@ -259,8 +259,8 @@ Pengguna sering meminta versi landscape dan portrait sekaligus. Jangan menulis d
             "gemini_model": "gemini-2.5-flash-preview-tts", "gemini_voice": "Kore",
             "gemini_gaya": "Bacakan dengan nada ramah dan penuh rasa ingin tahu"},   // mesin: auto | edge | gemini | elevenlabs | say
             // elevenlabs: "eleven_voice": "<voice_id>", "eleven_model": "eleven_multilingual_v2"
-  "musik": "musik/latar.mp3",           // opsional; diulang, -12 dB dari narasi, turun 3,5 dB saat bicara
-  "musik_db": -12, "ducking_db": 3.5, "suasana": "musik/hujan.mp3", "suasana_db": -24,
+  "musik": "musik/latar.mp3",           // opsional; diulang, -7 dB dari narasi, turun 3 dB saat bicara
+  "musik_db": -7, "ducking_db": 3.0, "suasana": "musik/hujan.mp3", "suasana_db": -24,
   "efek": true, "kepadatan_efek": 8, "volume_efek": 1.0, "lufs": -15,   // lihat "Lapisan suara"
   "font": {"judul": "/path/Fredoka-Bold.ttf"},   // opsional
   "jeda_awal": 0.35, "jeda_akhir": 0.45,
@@ -273,6 +273,13 @@ Pengguna sering meminta versi landscape dan portrait sekaligus. Jangan menulis d
 (Komentar `//` di atas hanya penjelasan; JSON aslinya tidak boleh berisi komentar.)
 
 ## Kesalahan umum
+- **Jangan menumpuk dua benda di tempat yang sama** (mis. versi "sakit" 1,06× di atas versi normal). Permukaan yang
+  hampir berimpit berebut kedalaman (*z-fighting*) dan berkedip saat dirender. Ganti dengan `susut` yang lama +
+  `tumbuh` yang baru di waktu yang sama.
+- Gaya komik otomatis memakai bayangan keras tanpa jitter dan tanpa motion blur: shader ambang tajam membuat derau
+  bayangan lembut jadi kedip antar-frame.
+- Pesan Blender `Warning: degenerated triangle detected, correcting.` saat render komik berasal dari Freestyle
+  (benda berskala 0 sebelum `tumbuh`). Tidak berbahaya.
 - `kartu_angka` diisi nilai **akhir**, lalu `hitung()` menganimasikannya dari nilai awal.
 - Koordinat layar 16:9 adalah x ±9,6 dan y ±5,4. Sisakan margin sekitar 0,6. Judul ada di kiri atas (−9, 4,55).
 - Objek yang dibuat lewat `muncul()` otomatis tersembunyi sebelum waktunya, tetapi tetap perlu
