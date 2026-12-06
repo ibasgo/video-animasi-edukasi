@@ -110,7 +110,124 @@ def setup(film, latar='#120d0a', terang_latar=1.0, sampel=None):
     sc.camera = cam
     film.cam, film.fokus = cam, fok
     _komposit(sc)
+    if film.cfg.get('gaya') == 'komik':
+        _setup_komik(sc, cd, w, film)
     return film
+
+
+def _setup_komik(sc, cd, w, film):
+    """Gaya komik-noir: warna datar (Standard), garis tinta Freestyle, tanpa DOF/bloom."""
+    sc.view_settings.view_transform = 'Standard'
+    try:
+        sc.view_settings.look = 'None'
+    except Exception:
+        pass
+    cd.dof.use_dof = False
+    sc.render.use_compositing = False
+    try:
+        bg = w.node_tree.nodes['Background']
+        bg.inputs[0].default_value = hex2lin(film.cfg.get('latar_komik', '#1a1a1a')); bg.inputs[1].default_value = 1.0
+    except Exception:
+        pass
+    r = sc.render
+    r.use_freestyle = True
+    r.line_thickness_mode = 'RELATIVE'
+    fs = sc.view_layers[0].freestyle_settings
+    ls = fs.linesets[0]
+    for k in ('select_silhouette', 'select_border', 'select_crease'):
+        setattr(ls, k, True)
+    st = ls.linestyle
+    st.color = (0.02, 0.02, 0.02)
+    st.thickness = film.cfg.get('tebal_tinta', 1.5)
+    film.komik = True
+
+
+def bahan_komik(warna='#f4efe6', gelap=0.12, arsir=0.42, rapat=260.0, tinta='#141414', nama=None):
+    """Material toon noir: terang = warna, bayang tengah = arsiran diagonal, bayang dalam = hitam.
+    Cahaya dihitung dari Diffuse putih (ShaderToRGB), jadi ambangnya tidak tergantung warna benda."""
+    key = ('komik', warna, gelap, arsir, rapat, tinta)
+    if nama is None and key in _CACHE_KOMIK:
+        return _CACHE_KOMIK[key]
+    m = bpy.data.materials.new(nama or f'komik_{warna}')
+    nt = m.node_tree; N = nt.nodes; L = nt.links
+    for n in list(N):
+        N.remove(n)
+    out = N.new('ShaderNodeOutputMaterial')
+    dif = N.new('ShaderNodeBsdfDiffuse'); dif.inputs['Color'].default_value = (1, 1, 1, 1)
+    s2r = N.new('ShaderNodeShaderToRGB'); L.new(dif.outputs[0], s2r.inputs[0])
+    bw = N.new('ShaderNodeRGBToBW'); L.new(s2r.outputs['Color'], bw.inputs[0])
+    tc = N.new('ShaderNodeTexCoord'); sep = N.new('ShaderNodeSeparateXYZ'); L.new(tc.outputs['Window'], sep.inputs[0])
+    def mth(op, a, b):
+        n = N.new('ShaderNodeMath'); n.operation = op
+        for i, v in enumerate((a, b)):
+            if isinstance(v, (int, float)):
+                n.inputs[i].default_value = v
+            else:
+                L.new(v, n.inputs[i])
+        return n.outputs[0]
+    asp = FILM.W / FILM.H if FILM else 0.5625
+    garis_ = mth('GREATER_THAN', mth('SINE', mth('MULTIPLY', mth('ADD', mth('MULTIPLY', sep.outputs[0], asp),
+                                                                  sep.outputs[1]), rapat), 0), 0.35)
+    m_hitam = mth('LESS_THAN', bw.outputs[0], gelap)
+    m_arsir = mth('MULTIPLY', mth('LESS_THAN', bw.outputs[0], arsir), garis_)
+    def mix(fac, a, b):
+        n = N.new('ShaderNodeMix'); n.data_type = 'RGBA'
+        L.new(fac, n.inputs['Factor'])
+        for sock, v in ((n.inputs[6], a), (n.inputs[7], b)):
+            if isinstance(v, tuple):
+                sock.default_value = v
+            else:
+                L.new(v, sock)
+        return n.outputs[2]
+    hitam = tuple(hex2lin(tinta))
+    c1 = mix(m_arsir, tuple(hex2lin(warna)), hitam)
+    c2 = mix(m_hitam, c1, hitam)
+    em = N.new('ShaderNodeEmission'); L.new(c2, em.inputs['Color'])
+    L.new(em.outputs[0], out.inputs['Surface'])
+    m['a0'] = 1.0
+    if nama is None:
+        _CACHE_KOMIK[key] = m
+    return m
+
+
+_CACHE_KOMIK = {}
+
+
+def bahan_aksen(warna='#ff7a1a', kuat=1.0):
+    """Warna datar tanpa bayangan (aksen oranye komik noir, teks SFX)."""
+    m = bpy.data.materials.new(f'aksen_{warna}')
+    nt = m.node_tree; N = nt.nodes
+    for n in list(N):
+        N.remove(n)
+    out = N.new('ShaderNodeOutputMaterial'); em = N.new('ShaderNodeEmission')
+    em.inputs['Color'].default_value = hex2lin(warna); em.inputs['Strength'].default_value = kuat
+    nt.links.new(em.outputs[0], out.inputs['Surface'])
+    m['a0'] = 1.0
+    return m
+
+
+def sfx(isi, pos, t, ukuran=0.35, warna='#ff7a1a', t_akhir=None, parent=None):
+    """Teks efek bunyi komik (HOEK!, DUAR!) yang muncul memantul dan selalu menghadap kamera."""
+    o = teks3d(isi, pos, ukuran, bahan_aksen(warna), font=DIN, tebal=0.03, parent=parent, nama='sfx',
+               hadap_kamera=True)
+    tumbuh(o, t, 0.35, ease='BACK')
+    if t_akhir:
+        susut(o, t_akhir, 0.2)
+    return o
+
+
+def _bingkai_panel(path, W, H, tepi=0.03, garis=0.007, kertas='#efe9dd'):
+    """Bingkai panel komik: margin kertas + garis hitam tebal (overlay PNG)."""
+    import numpy as np
+    px = np.zeros((H, W, 4))
+    m, g = int(tepi * W), max(3, int(garis * W))
+    k = _srgb(kertas)
+    for sl in (np.s_[:m, :], np.s_[H - m:, :], np.s_[:, :m], np.s_[:, W - m:]):
+        px[sl + (np.s_[:3],)] = k; px[sl + (3,)] = 1
+    for sl in (np.s_[m:m + g, m:W - m], np.s_[H - m - g:H - m, m:W - m], np.s_[m:H - m, m:m + g],
+               np.s_[m:H - m, W - m - g:W - m]):
+        px[sl + (np.s_[:3],)] = 0.02; px[sl + (3,)] = 1
+    _png(path, px)
 
 
 def _komposit(sc):
@@ -922,6 +1039,10 @@ GAYA_KAPSI = {
     # sans tebal di bawah tengah, potongan pendek (isometrik, potongan, kartun)
     'tebal-bawah': dict(font=DIN, font_sorot=DIN, ukuran=0.062, rata='CENTER', y=0.76, maks=0.8,
                         baris=2, warna='#ffffff', sorot='#f2c14e', maks_kata=5, spasi=1.6),
+    # kotak narasi kuning ala komik (komik-noir): huruf kapital hitam, kata kunci merah-oranye
+    'kotak-komik': dict(font=DIN, font_sorot=DIN, ukuran=0.046, rata='LEFT', y=0.07, maks=0.72, baris=3,
+                        warna='#141414', sorot='#c8321e', kotak='#f2d16b', bayang=False, maks_kata=9, spasi=2.0,
+                        kapital=True, kiri=0.09),
 }
 
 
@@ -975,6 +1096,8 @@ def _kapsi(se, film, cfg, timing, gaya, ch_base=10):
         # potong jadi chunk -> baris -> kata (x relatif baris)
         chunks, cur, line, x = [], [], 0, 0.0
         for i, (w, sor) in enumerate(tok):
+            if g.get('kapital'):
+                w = w.upper()
             fp = g['font_sorot'] if sor else g['font']
             K = _k(fp) * fs
             lw = _lebar_kata(fp, w) * K
@@ -1005,16 +1128,29 @@ def _kapsi(se, film, cfg, timing, gaya, ch_base=10):
                 y_atas = H - g['y'] * H
             else:
                 for c in ck:
-                    c[3] += 0.075 * W
+                    c[3] += g.get('kiri', 0.075) * W
                 y_atas = H - g['y'] * H
             t_end = waktu[chunks[ci + 1][0][0]] - 0.08 if ci + 1 < len(chunks) else akhir_shot - 0.05
+            if g.get('kotak'):          # kotak narasi: satu strip per baris di bawah kata-kata
+                fk0, fk1 = film.f(max(0, waktu[ck[0][0]] - 0.1)), film.f(t_end)
+                for b in range(nb):
+                    ws = [c for c in ck if c[4] == b]
+                    if fk1 <= fk0 or not ws:
+                        continue
+                    kb = _teks_strip(se, f'kotak{n:04d}_{b}', (' ' * max(1, round(g.get('spasi', 1.0)))).join(c[1] for c in ws), g['font'], fs, ws[0][3],
+                                     y_atas - b * baris_h, g['kotak'], fk0, fk1, ch_base - 3 + b, W, H,
+                                     fps=film.fps, masuk=0.12, naik=False, bayang=False)
+                    kb.use_box = True; kb.box_color = (*hex2lin(g['kotak'])[:3], 1.0)
+                    kb.box_margin = 0.014
+                    if hasattr(kb, 'use_outline'):
+                        kb.use_outline = False
             for j, (i, w, sor, x, line, lw) in enumerate(ck):
                 f0, f1 = film.f(max(0, waktu[i])), film.f(t_end)
                 if f1 <= f0:
                     continue
                 _teks_strip(se, f'kata{n:04d}', w, g['font_sorot'] if sor else g['font'], fs, x,
                             y_atas - line * baris_h, g['sorot'] if sor else g['warna'], f0, f1,
-                            ch_base + j, W, H, fps=film.fps)
+                            ch_base + j, W, H, fps=film.fps, bayang=g.get('bayang', True))
                 n += 1
     return n
 
@@ -1129,10 +1265,17 @@ def final(film, cfg, timing, proj):
     vi = se.strips.new_image('vinyet', vpath, ch, 1)
     vi.frame_final_duration = dio.frame_end
     vi.blend_type = 'ALPHA_OVER'
+    komik = cfg.get('gaya') == 'komik'
+    if komik:
+        bp = os.path.join(proj, 'bingkai.png')
+        _bingkai_panel(bp, W, H)
+        bk = se.strips.new_image('bingkai', bp, ch + 1, 1)
+        bk.frame_final_duration = dio.frame_end; bk.blend_type = 'ALPHA_OVER'
     if cfg.get('inset'):
         _inset(fin, dio, film, proj, cfg['inset'], se, 5)
     _hud(se, film, cfg, timing)
-    n = _kapsi(se, film, cfg, timing, cfg.get('gaya_kapsi', 'tebal-bawah' if iso else 'serif-kiri-atas'))
+    bawaan = 'kotak-komik' if komik else ('tebal-bawah' if iso else 'serif-kiri-atas')
+    n = _kapsi(se, film, cfg, timing, cfg.get('gaya_kapsi', bawaan), ch_base=20 if komik else 10)
     try:
         for wm in bpy.data.window_managers:
             for win in wm.windows:

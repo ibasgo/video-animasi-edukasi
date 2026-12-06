@@ -26,7 +26,7 @@ import motionkit as mk
 
 cfg = json.load(open(os.path.join(proj, 'naskah.json')))
 timing = json.load(open(os.path.join(proj, 'timing.json')))
-SINEMA = cfg.get('gaya') in ('sinema', 'isometrik')   # 3D: diorama / isometrik teknis
+SINEMA = cfg.get('gaya') in ('sinema', 'isometrik', 'komik')   # 3D: diorama / isometrik teknis
 sn = None
 if SINEMA:
     import sinema as sn

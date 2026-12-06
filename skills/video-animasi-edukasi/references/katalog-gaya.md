@@ -43,7 +43,7 @@ Render = perkiraan untuk 100 detik, 1080×1920, Mac M4, mode cepat.
 | `kartun-datar` | tokoh vektor sederhana, warna lembut, satu kata besar tebal di bawah tengah | kebiasaan sehari-hari, tubuh manusia | **siap** (palet stiker/malam) |
 | `peta-kartun` | peta cerah biru-hijau, awan kecil, bendera, label "stiker" kuning bergaris tebal | geografi, negara, pulau | **sebagian** (perlu data garis pantai sederhana) |
 | `peta-antik-tokoh` | peta perkamen + tokoh kartun bulat berkostum, tahun besar serif | sejarah wilayah, perjanjian | **sebagian** (perlu tekstur perkamen, tokoh bulat) |
-| `komik-noir` | panel komik hitam-putih berarsir, aksen oranye, kotak narasi, efek bunyi (HOEK!, FWOOSH!) | kasus kesehatan, cerita kejadian | **belum** (perlu modul panel + arsiran) |
+| `komik-noir` | 3D toon hitam-putih berarsir + garis tinta, aksen oranye, kotak narasi kuning, efek bunyi (UHUK!, WABAH!) | kasus kesehatan, cerita kejadian, kisah detektif | **siap** (`"gaya": "komik"`, contoh `assets/contoh-komik/`, render ±20–30 mnt) |
 | `pixel-rpg` | piksel, UI game (bar HP, kotak dialog, menu) | analogi tubuh/penyakit sebagai pertempuran | **belum** (perlu modul piksel) |
 | `ilustrasi-infografis` | ilustrasi lukis + diagram anatomi tipis di latar biru gelap | hewan, anatomi | **sebagian** (diagram bisa; ilustrasi lukis butuh gambar PNG) |
 | `dongeng-buku` / `dongeng-lembut` | ilustrasi gaya buku cerita/anime lembut, gelembung dialog | cerita rakyat | **belum**: butuh gambar ilustrasi (PNG) dari pengguna atau generator gambar; Blender hanya menganimasikan |

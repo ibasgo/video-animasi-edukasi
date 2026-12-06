@@ -162,6 +162,18 @@ tanpa DOF, cahaya `sn.tata_cahaya_studio()`, teks narasi `tebal-bawah` (DIN, kun
   ke benda dan melompat ke dunia mikro dengan kunci CONSTANT (lihat contoh).
 - Contoh: `assets/contoh-isometrik/` (masker N95, 5 shot, ±38 detik).
 
+## Mode komik-noir (`"gaya": "komik"`)
+
+Pakai `sn` yang sama. Tampilan: warna datar (Standard), garis tinta Freestyle, tanpa DOF/bloom, bingkai panel
+kertas, dan teks narasi `kotak-komik` (kotak kuning, huruf kapital hitam, `*kata*` merah-oranye).
+- Bahan: `sn.bahan_komik(warna)` (terang = warna, bayang tengah = arsiran diagonal, bayang dalam = hitam),
+  `sn.bahan_aksen('#ff7a1a')` (warna datar untuk aksen, jendela menyala, teks), `sn.sfx('WABAH!', pos, t)`.
+- Cahaya: satu lampu SUN tajam (angle ±1,5°, energi ±3) dari arah kamera agak samping; tanpa `tata_cahaya_studio`.
+- Pindah panel: bangun set terpisah (x = 0, 20, 40, ...) lalu potong kamera dengan kunci CONSTANT
+  (lihat helper `potong()` di `assets/contoh-komik/adegan.py`). Opsi naskah: `tebal_tinta` (bawaan 1,5),
+  `latar_komik` (bawaan #1a1a1a).
+- Render ±0,6–0,9 dtk/frame pada 1080×1920 (Freestyle menambah sedikit waktu).
+
 ## Versi portrait (9:16) dari video yang sama
 Pengguna sering meminta versi landscape dan portrait sekaligus. Jangan menulis dua adegan terpisah:
 1. Tulis satu `adegan.py` yang sadar orientasi:
