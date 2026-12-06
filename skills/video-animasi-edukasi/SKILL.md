@@ -107,6 +107,12 @@ Sampaikan ke pengguna:
 Jika pengguna membuka `scene.blend` di Blender dengan add-on MCP aktif, konektor Blender
 (`mcp__Blender__*`) bisa dipakai untuk melihat atau menyunting adegan secara langsung. Ini opsional.
 
+## Acuan angka: `references/analisis-motionformat.md`
+
+Hasil bedah 25 Shorts referensi: durasi ±48 detik, bahasa santai menyapa "kamu", musik latar selalu ada (±15 dB di
+bawah suara), efek bunyi 4–10/menit menempel pada kata kunci, variasi nada narator ≥4,3 semiton. Baca sebelum menulis
+naskah. Untuk referensi baru: `~/.config/video-animasi-edukasi/analisis/.venv/bin/python $SK/scripts/analisis_referensi.py <folder mp4>`.
+
 ## Pilih gaya dulu: `references/katalog-gaya.md`
 
 Ada ±20 gaya dari channel acuan (diorama 3D, isometrik teknis, potongan lapisan, voxel,
