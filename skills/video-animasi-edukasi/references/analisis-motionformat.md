@@ -65,6 +65,9 @@ Video referensi hanya untuk analisis lokal dan tidak boleh dipakai ulang.
 5. Komik-noir perlu tata letak multi-panel, palet krem-kuning, balon dialog, dan screentone.
 6. Tidak ada mastering kekerasan suara.
 
+Status v0.4.0: nomor 1, 2, 3, dan 6 sudah ditangani (`scripts/bunyi.py`, `eleven_v3` + tag, panduan naskah baru).
+Musik tetap harus disediakan pengguna atau dibuat dengan ElevenLabs Music. Nomor 5 masuk tahap berikutnya.
+
 ## Ide dari repo terbuka (dipelajari, bukan disalin)
 
 - lemo-opuscar (kode MIT): efek bunyi **disintesis dengan kode** (klik, whoosh, thump, ding, pop, gemuruh), dipicu daftar kejadian berwaktu; campuran akhir memakai kompresi suara lalu loudnorm dua tahap. Dokumennya berlisensi CC BY-NC, jadi hanya idenya yang dipakai:

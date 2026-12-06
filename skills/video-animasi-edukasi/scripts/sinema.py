@@ -15,6 +15,18 @@ import motionkit as mk
 from motionkit import kf, nilai, hex2lin, tampil
 
 FILM = None
+BUNYI = []          # kejadian efek bunyi (t, jenis, kuat, manual) -> dipakai bunyi.py saat build
+
+
+def bunyi(t, jenis='impact', kuat=1.0):
+    """Efek bunyi manual pada waktu t: impact, boom, riser (puncaknya di t), whoosh, desis, stinger,
+    ding, pop, tik. Efek manual selalu dipakai (tidak terkena batas kepadatan)."""
+    BUNYI.append((t, jenis, kuat, True))
+
+
+def _catat(t, jenis, kuat=1.0):
+    if t is not None and t > 0.05:
+        BUNYI.append((t, jenis, kuat, False))
 # Font: pakai font sistem bila ada (macOS / Windows), selain itu font OFL di assets/fonts.
 _FONTDIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'fonts'))
 _MACF = '/System/Library/Fonts/Supplemental'
@@ -210,7 +222,8 @@ def sfx(isi, pos, t, ukuran=0.35, warna='#ff7a1a', t_akhir=None, parent=None):
     """Teks efek bunyi komik (HOEK!, DUAR!) yang muncul memantul dan selalu menghadap kamera."""
     o = teks3d(isi, pos, ukuran, bahan_aksen(warna), font=DIN, tebal=0.03, parent=parent, nama='sfx',
                hadap_kamera=True)
-    tumbuh(o, t, 0.35, ease='BACK')
+    tumbuh(o, t, 0.35, ease='BACK', _bunyi=False)
+    _catat(t, 'impact')
     if t_akhir:
         susut(o, t_akhir, 0.2)
     return o
@@ -275,6 +288,28 @@ def goyang_kamera(t0, t1, amp=0.006, periode=3.7):
             m = fc.modifiers.new('NOISE')
             m.scale, m.strength = periode * FILM.fps, amp * 2
             m.phase = fc.array_index * 13.7
+
+
+def kejadian_kamera():
+    """Baca kunci lokasi kamera: lompatan (kunci CONSTANT, potong panel) -> whoosh; luncuran jauh -> desis."""
+    import mathutils
+    fcs = {fc.array_index: fc for fc in mk._fcurves(FILM.cam) if fc.data_path == 'location'}
+    if len(fcs) < 3:
+        return []
+    kunci = sorted({round(k.co[0], 2) for fc in fcs.values() for k in fc.keyframe_points})
+    titik = [(f, mathutils.Vector([fcs[i].evaluate(f) for i in range(3)])) for f in kunci]
+    fok = FILM.fokus
+    out = []
+    for (fa, pa), (fb, pb) in zip(titik, titik[1:]):
+        lompat = fb - fa <= 3                              # dua kunci berdempet = potong
+        jarak = (pb - pa).length
+        ref = max(0.05, (pa - mathutils.Vector(fok.location)).length)
+        t = (fb if lompat else fa) / FILM.fps
+        if lompat and jarak > 0.05:
+            out.append((t, 'whoosh', 1.0, False))
+        elif not lompat and jarak / ref > 0.6 and (fb - fa) / FILM.fps < 4:
+            out.append((t + 0.4, 'desis', 0.8, False))
+    return out
 
 
 # ================================================================ cahaya
@@ -648,8 +683,10 @@ def _ease_set(obj, path, t, ease, arah):
     pass
 
 
-def tumbuh(o, t, dur=0.55, sumbu='xyz', ease='BACK', arah='EASE_OUT', dari=0.0):
+def tumbuh(o, t, dur=0.55, sumbu='xyz', ease='BACK', arah='EASE_OUT', dari=0.0, _bunyi=True):
     """Muncul dengan membesar dari 0 (sumbu='z' = naik dari meja seperti diekstrusi)."""
+    if _bunyi and ease == 'BACK' and o.parent is None:
+        _catat(t + dur * 0.3, 'pop', 0.8)      # hanya benda utama (bukan anak grup)
     s = nilai(o, 'scale', t + dur)
     s0 = tuple((s[i] * dari if 'xyz'[i] in sumbu else s[i]) for i in range(3))
     if t > 0.01:
@@ -886,7 +923,8 @@ def label(anchor, teks, t, sub=None, arah='auto', naik=1, t_akhir=None, ukuran=0
                 parent=g, nama='label_pelat')
     pl.rotation_euler = rot; pl.visible_shadow = False
     pudar(pl, t + 0.3, 0.35, ke=1.0, dari=0.0)
-    tumbuh(titik, t, 0.3)
+    tumbuh(titik, t, 0.3, _bunyi=False)
+    _catat(t, 'tik')
     gambar(gs, t + 0.1, 0.5)
     for o in (t1, t2):
         if o:

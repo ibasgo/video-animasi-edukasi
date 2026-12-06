@@ -63,29 +63,27 @@ blend = os.path.join(proj, 'scene.blend')
 bpy.ops.wm.save_as_mainfile(filepath=blend, check_existing=False)   # simpan dulu agar path relatif bisa dipakai
 r.filepath = f'//{slug}'
 
-# ---- suara: narasi + musik (dengan ducking saat narator bicara)
+# ---- suara: narasi + efek bunyi + musik (ducking saat narator bicara), lihat bunyi.py
 se = out.sequence_editor_create()
 strips = se.strips if hasattr(se, 'strips') else se.sequences
 nar = os.path.join(proj, 'audio', 'narasi.wav')
-st = strips.new_sound('narasi', nar, 40 if SINEMA else 1, 1)
-musik = cfg.get('musik')
-if musik:
-    musik = musik if os.path.isabs(musik) else os.path.join(proj, musik)
-if musik and os.path.exists(musik):
-    vol = cfg.get('volume_musik', 0.12)
-    f, ch = 1, (41 if SINEMA else 2)
-    while f < sc.frame_end:
-        m = strips.new_sound('musik', musik, ch, f)
-        m.volume = vol
-        spans = [(s['audio_start'], s['audio_start'] + s['audio_dur']) for s in timing['shots'] if s['audio_dur'] > 0]
-        for a, b in spans:
-            for t, v in ((a - 0.25, vol), (a, vol * 0.4), (b, vol * 0.4), (b + 0.4, vol)):
-                fr = film.f(t)
-                if m.frame_final_start <= fr <= m.frame_final_end:
-                    m.volume = v; m.keyframe_insert('volume', frame=fr)
-        f = m.frame_final_end
-        ch = (ch + 1) if ch in (2, 41) else (ch - 1)
-    print(f"[build] musik ditambahkan: {musik}")
+campuran = None
+try:   # narasi + efek bunyi + musik + suasana -> satu trek ternormalisasi (bunyi.py)
+    import bunyi
+    kej = list(sn.BUNYI) + sn.kejadian_kamera() if SINEMA else []
+    kej += [(t, j, k, False) for t, j, k in bunyi.kejadian_naskah(cfg, timing)] if cfg.get('efek', SINEMA) else []
+    if not cfg.get('efek', SINEMA):
+        kej = [e for e in kej if e[3]]                    # efek otomatis mati: sisakan yang manual
+    if kej or cfg.get('musik') or cfg.get('suasana'):
+        campuran, info = bunyi.campur(proj, cfg, timing, kej)
+        ef = info.get('efek', [])
+        print(f"[build] audio dicampur: {len(ef)} efek ({len(ef) / (film.total / 60):.1f}/menit), "
+              f"musik: {info.get('musik', 'tidak ada')}, LUFS {info['lufs_akhir']}")
+        print("[build] efek:", ', '.join(f'{t}s {j}' for t, j in ef))
+except Exception as e:
+    print(f"[build] PERINGATAN: pencampuran audio gagal ({e}); memakai narasi saja")
+    campuran = None
+strips.new_sound('narasi', campuran or nar, 40 if SINEMA else 1, 1)
 bpy.ops.file.make_paths_relative()
 bpy.ops.wm.save_as_mainfile(filepath=blend, check_existing=False)
 print(f"[build] tersimpan: {blend}")

@@ -221,7 +221,7 @@ def gen_elevenlabs(text, cfg, out_wav):
     if model != 'eleven_multilingual_v2':
         body['language_code'] = cfg.get('eleven_bahasa', 'id')
     for k in ('_sebelum', '_sesudah'):          # konteks kalimat tetangga: intonasi antar-shot lebih nyambung
-        if cfg.get(k):
+        if cfg.get(k) and model in ('eleven_multilingual_v2', 'eleven_turbo_v2_5', 'eleven_flash_v2_5'):
             body['previous_text' if k == '_sebelum' else 'next_text'] = cfg[k]
     if 'seed' in cfg:
         body['seed'] = cfg['seed']
@@ -247,8 +247,12 @@ def gen_elevenlabs(text, cfg, out_wav):
     al = data.get('alignment') or data.get('normalized_alignment')
     words = []
     if al and al.get('characters'):
-        cur, t0, t1 = '', None, 0.0
+        cur, t0, t1, tag = '', None, 0.0, False
         for ch, a, b in zip(al['characters'], al['character_start_times_seconds'], al['character_end_times_seconds']):
+            if ch in '[]':                      # tag audio v3/v4 seperti [whispers] tidak diucapkan
+                tag = ch == '['; continue
+            if tag:
+                continue
             if ch.isspace():
                 if cur:
                     words.append(dict(text=cur, start=t0, dur=max(0.05, t1 - t0)))

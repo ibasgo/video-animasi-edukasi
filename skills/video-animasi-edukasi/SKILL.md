@@ -39,7 +39,7 @@ Buat proyek di `<folder kerja>/video/<slug>/`. Tunjukkan naskah ke pengguna sebe
 
 ### 1. Riset dan naskah
 - Verifikasi setiap angka dan fakta dengan sumber tepercaya (NASA, USGS, jurnal, ensiklopedia) menggunakan pencarian web. Catat sumbernya untuk deskripsi video.
-- Tulis naskah mengikuti `references/naskah.md`: hook berupa pertanyaan, kejutan, penjelasan bertahap, analogi angka, dan kalimat penutup yang menggemakan pembuka. Panjangnya 120–220 kata (sekitar 60–100 detik).
+- Tulis naskah mengikuti `references/naskah.md`: hook berupa pertanyaan, kejutan, penjelasan bertahap, analogi angka, dan kalimat penutup yang menggemakan pembuka. Shorts: 45–50 detik (±100–110 kata), bahasa santai "kamu/gak"; landscape boleh 120–220 kata.
 - Pecah naskah menjadi **shot** berisi 1–2 kalimat. Satu shot setara satu ide visual.
 - Tulis `naskah.json` (format di bawah). **Minta persetujuan pengguna atas naskah** sebelum lanjut.
 
@@ -56,7 +56,8 @@ terpasang di `$SK/.venv` atau `~/.config/video-animasi-edukasi/.venv`, dan tts.p
 server memberi waktu per huruf yang presisi, jadi sinkron animasi paling tepat. Kunci ada di `ELEVENLABS_API_KEY`
 dan diatur pengguna sendiri (jangan pernah meminta atau mengetik kuncinya). Pilih suara dengan
 `python3 tts.py --suara-elevenlabs`, lalu isi `"eleven_voice": "<voice_id>"`. Opsi lain: `eleven_model` (bawaan
-`eleven_multilingual_v2`; `eleven_v3`/`eleven_v4` lebih ekspresif dan memakai `eleven_bahasa: "id"`) dan
+`eleven_multilingual_v2`). **Untuk narasi ekspresif pakai `eleven_v3`** (uji: variasi nada 6,1 semiton vs 3,9 pada v2
+dan 3,6 pada v4) dengan tag seperti `[whispers]`/`[excited]` di field `ucapan`; panduannya di `references/naskah.md` dan
 `eleven_settings` ({stability, similarity_boost, style, speed}). Kalimat shot sebelum/sesudah ikut dikirim sebagai
 konteks supaya intonasi antar-shot nyambung. Paket gratis wajib mencantumkan atribusi dan tidak boleh komersial,
 jadi untuk channel yang dimonetisasi perlu paket berbayar. Ingatkan pengguna soal ini.
@@ -112,6 +113,19 @@ Jika pengguna membuka `scene.blend` di Blender dengan add-on MCP aktif, konektor
 Hasil bedah 25 Shorts referensi: durasi ±48 detik, bahasa santai menyapa "kamu", musik latar selalu ada (±15 dB di
 bawah suara), efek bunyi 4–10/menit menempel pada kata kunci, variasi nada narator ≥4,3 semiton. Baca sebelum menulis
 naskah. Untuk referensi baru: `~/.config/video-animasi-edukasi/analisis/.venv/bin/python $SK/scripts/analisis_referensi.py <folder mp4>`.
+
+## Lapisan suara (otomatis, `scripts/bunyi.py`)
+build.py mencampur narasi + efek bunyi + musik + suasana menjadi `audio/campuran.wav` (−15 LUFS, puncak ≤ −1 dB)
+dan memasangnya sebagai satu strip suara. Daftar efek tercetak di log build dan tersimpan di `audio/efek.json`.
+- **Efek bunyi** disintesis dengan kode (gratis, tanpa file): stinger pada kata sorot pertama tiap shot, impact pada
+  `sn.sfx`, tik pada `sn.label`, pop pada `sn.tumbuh` benda utama, whoosh pada potongan kamera, desis pada luncuran
+  kamera jauh, riser menjelang shot terakhir. Dibatasi `kepadatan_efek` per menit (8; komik 10) dengan prioritas dan
+  jarak minimum 0,9 detik. Efek manual: `sn.bunyi(t, 'boom')` (impact, boom, riser, whoosh, desis, stinger, ding, pop,
+  tik), selalu dipakai. `"efek": false` mematikan yang otomatis.
+- **Musik latar** wajib untuk Shorts (25/25 video acuan memakainya, ±120 BPM, ringan). Sumbernya: lagu bebas royalti
+  milik pengguna (YouTube Audio Library, Pixabay Music), atau ElevenLabs Music (**memakai kredit pengguna**; tanyakan
+  dulu). Simpan di `musik/` proyek atau pustaka bersama `~/.config/video-animasi-edukasi/musik/` lalu isi `"musik"`.
+- Acuan angka sound design ada di `references/analisis-motionformat.md`.
 
 ## Pilih gaya dulu: `references/katalog-gaya.md`
 
@@ -216,8 +230,9 @@ Pengguna sering meminta versi landscape dan portrait sekaligus. Jangan menulis d
             "gemini_model": "gemini-2.5-flash-preview-tts", "gemini_voice": "Kore",
             "gemini_gaya": "Bacakan dengan nada ramah dan penuh rasa ingin tahu"},   // mesin: auto | edge | gemini | elevenlabs | say
             // elevenlabs: "eleven_voice": "<voice_id>", "eleven_model": "eleven_multilingual_v2"
-  "musik": "musik/latar.mp3",           // opsional, otomatis mengecil saat narator bicara
-  "volume_musik": 0.12,
+  "musik": "musik/latar.mp3",           // opsional; diulang, -12 dB dari narasi, turun 3,5 dB saat bicara
+  "musik_db": -12, "ducking_db": 3.5, "suasana": "musik/hujan.mp3", "suasana_db": -24,
+  "efek": true, "kepadatan_efek": 8, "volume_efek": 1.0, "lufs": -15,   // lihat "Lapisan suara"
   "font": {"judul": "/path/Fredoka-Bold.ttf"},   // opsional
   "jeda_awal": 0.35, "jeda_akhir": 0.45,
   "shots": [

@@ -1,6 +1,6 @@
 {
   "name": "video-animasi-edukasi",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Membuat video animasi edukasi berbahasa Indonesia di Blender (diorama 3D sinematik, isometrik teknis, atau motion graphics 2D) dari topik sampai scene.blend siap render.",
   "author": { "name": "ibasgo" },
   "repository": "https://github.com/ibasgo/video-animasi-edukasi",
