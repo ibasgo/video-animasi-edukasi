@@ -1,0 +1,7 @@
+# rahasia dan lingkungan lokal
+.env
+.venv/
+__pycache__/
+.DS_Store
+# frame acuan dari video pihak lain (berhak cipta): hanya disimpan lokal
+skills/video-animasi-edukasi/references/contoh-gaya/*.jpg

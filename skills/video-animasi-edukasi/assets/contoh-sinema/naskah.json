@@ -1,0 +1,98 @@
+{
+  "judul": "Apa itu QGIS? Peta yang menyelamatkan nyawa (portrait)",
+  "slug": "qgis-kesehatan-sinema",
+  "palet": "kertas",
+  "fps": 30,
+  "resolusi": [
+    1080,
+    1920
+  ],
+  "suara": {
+    "mesin": "gemini",
+    "gemini_voice": "Kore",
+    "gemini_gaya": "Bacakan dalam bahasa Indonesia dengan nada ramah, jelas, dan penuh rasa ingin tahu, seperti narator video sains untuk anak muda"
+  },
+  "jeda_awal": 0.35,
+  "jeda_akhir": 0.45,
+  "shots": [
+    {
+      "id": "s01",
+      "narasi": "Tahun 1854, wabah kolera melanda London. Dalam sepuluh hari, lebih dari 500 orang meninggal.",
+      "ucapan": "Tahun delapan belas lima puluh empat, wabah kolera melanda London. Dalam sepuluh hari, lebih dari lima ratus orang meninggal.",
+      "visual": "Kota tua London (deretan rumah), langit kelabu. Kartu kalender '1854'. Kartu angka '500+' menghitung naik.",
+      "kapsi": "Tahun *1854*, wabah *kolera* melanda London. Dalam sepuluh hari, lebih dari *500 orang* meninggal."
+    },
+    {
+      "id": "s02",
+      "narasi": "Seorang dokter bernama John Snow lalu menandai setiap kematian di atas peta.",
+      "visual": "Peta kertas jalan-jalan Soho (garis jalan). Karakter dokter bertopi tinggi. Titik hitam muncul satu per satu.",
+      "kapsi": "Seorang dokter bernama *John Snow* lalu menandai setiap kematian di atas *peta.*"
+    },
+    {
+      "id": "s03",
+      "narasi": "Polanya langsung terlihat: kematian berkumpul di sekitar satu pompa air di Broad Street.",
+      "visual": "Titik-titik merapat ke satu pompa; lingkaran coretan merah; label 'pompa Broad Street'.",
+      "kapsi": "Polanya langsung terlihat: kematian berkumpul di sekitar *satu pompa air* di Broad Street."
+    },
+    {
+      "id": "s04",
+      "narasi": "Gagang pompa dicopot, dan wabah pun mereda. Peta itu menyelamatkan nyawa.",
+      "visual": "Gagang pompa terlepas dan jatuh; titik-titik memudar; judul 'Peta menyelamatkan nyawa'.",
+      "kapsi": "Gagang pompa dicopot, dan wabah pun mereda. Peta itu *menyelamatkan nyawa.*"
+    },
+    {
+      "id": "s05",
+      "narasi": "Hari ini, kita tidak perlu lagi menggambar peta dengan tangan. Ada QGIS.",
+      "ucapan": "Hari ini, kita tidak perlu lagi menggambar peta dengan tangan. Ada Q G I S.",
+      "visual": "Transisi ke meja kerja modern; laptop muncul; judul 'Apa itu QGIS?' disorot.",
+      "kapsi": "Hari ini, kita tidak perlu lagi menggambar peta dengan tangan. Ada *QGIS.*"
+    },
+    {
+      "id": "s06",
+      "narasi": "QGIS adalah aplikasi Sistem Informasi Geografis, atau SIG. Gratis, sumber terbuka, dan tersedia dalam bahasa Indonesia.",
+      "ucapan": "Q G I S adalah aplikasi Sistem Informasi Geografis, atau S I G. Gratis, sumber terbuka, dan tersedia dalam bahasa Indonesia.",
+      "visual": "Layar laptop berisi peta; tiga label tag muncul: 'gratis', 'sumber terbuka', 'bahasa Indonesia'.",
+      "kapsi": "QGIS adalah aplikasi *Sistem Informasi Geografis,* atau SIG. *Gratis,* *sumber terbuka,* dan tersedia dalam *bahasa Indonesia.*"
+    },
+    {
+      "id": "s07",
+      "narasi": "Cara kerjanya seperti menumpuk lembaran transparan: lapisan batas desa, lapisan jalan dan sungai, lalu lapisan titik rumah pasien.",
+      "visual": "Tiga lembar peta miring bertumpuk turun satu per satu (poligon desa, garis jalan/sungai, titik), lalu menyatu.",
+      "kapsi": "Cara kerjanya seperti menumpuk *lembaran transparan:* lapisan batas desa, lapisan jalan dan sungai, lalu lapisan titik rumah pasien."
+    },
+    {
+      "id": "s08",
+      "narasi": "Contohnya, kasus demam berdarah di wilayah kerja sebuah puskesmas.",
+      "visual": "Peta desa dengan ikon puskesmas (gedung + palang hijau); nyamuk lucu terbang; titik merah kasus DBD bermunculan.",
+      "kapsi": "Contohnya, kasus *demam berdarah* di wilayah kerja sebuah puskesmas."
+    },
+    {
+      "id": "s09",
+      "narasi": "Titik-titik kasus bisa diubah menjadi peta panas, sehingga terlihat di mana kasus paling padat.",
+      "visual": "Gumpalan warna kuning-oranye-merah tumbuh di atas kelompok titik; label 'zona merah'.",
+      "kapsi": "Titik-titik kasus bisa diubah menjadi *peta panas,* sehingga terlihat di mana kasus paling padat."
+    },
+    {
+      "id": "s10",
+      "narasi": "Kita juga bisa membuat radius, misalnya 100 meter dari rumah pasien, untuk menentukan rumah mana yang perlu diperiksa jentiknya.",
+      "ucapan": "Kita juga bisa membuat radius, misalnya seratus meter dari rumah pasien, untuk menentukan rumah mana yang perlu diperiksa jentiknya.",
+      "visual": "Lingkaran putus-putus membesar dari satu rumah; rumah di dalamnya diberi centang; label '100 m'.",
+      "kapsi": "Kita juga bisa membuat *radius,* misalnya *100 meter* dari rumah pasien, untuk menentukan rumah mana yang perlu diperiksa jentiknya."
+    },
+    {
+      "id": "s11",
+      "narasi": "Atau mengukur seberapa jauh warga dari puskesmas terdekat, supaya layanan kesehatan bisa lebih merata.",
+      "visual": "Garis putus-putus dari desa-desa ke puskesmas dengan label jarak (1,2 km, 4,8 km, 9,5 km); desa terjauh berdenyut.",
+      "kapsi": "Atau mengukur seberapa *jauh* warga dari puskesmas terdekat, supaya layanan kesehatan bisa lebih *merata.*"
+    },
+    {
+      "id": "s12",
+      "narasi": "Dari peta tangan John Snow sampai QGIS di laptop puskesmas, prinsipnya tetap sama: lihat di mana masalahnya, lalu bertindak tepat sasaran.",
+      "ucapan": "Dari peta tangan John Snow sampai Q G I S di laptop puskesmas, prinsipnya tetap sama: lihat di mana masalahnya, lalu bertindak tepat sasaran.",
+      "visual": "Peta Snow dan layar QGIS berdampingan; judul penutup 'Lihat. Lalu bertindak.' disorot.",
+      "durasi_min": 6.5,
+      "kapsi": "Dari peta tangan John Snow sampai QGIS di laptop puskesmas, prinsipnya tetap sama: *lihat* di mana masalahnya, lalu *bertindak* tepat sasaran."
+    }
+  ],
+  "gaya": "sinema"
+}

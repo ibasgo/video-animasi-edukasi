@@ -1,0 +1,11 @@
+{
+  "name": "ibasgo",
+  "owner": { "name": "ibasgo" },
+  "plugins": [
+    {
+      "name": "video-animasi-edukasi",
+      "source": "./",
+      "description": "Video animasi edukasi berbahasa Indonesia di Blender: riset, naskah, suara narasi, animasi, siap render."
+    }
+  ]
+}

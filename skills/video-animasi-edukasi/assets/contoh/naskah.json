@@ -1,0 +1,13 @@
+{
+  "judul": "Secepat apa cahaya?",
+  "slug": "uji-cahaya",
+  "palet": "malam",
+  "fps": 30,
+  "resolusi": [1920, 1080],
+  "suara": {"mesin": "auto", "say_voice": "Damayanti", "say_rate": 175},
+  "shots": [
+    {"id": "s01", "narasi": "Secepat apa sebenarnya cahaya?", "visual": "judul dengan sorot, bulan tersenyum, jalan malam dan mobil"},
+    {"id": "s02", "narasi": "Dalam satu detik, cahaya menempuh sekitar 300.000 kilometer.", "ucapan": "Dalam satu detik, cahaya menempuh sekitar tiga ratus ribu kilometer.", "visual": "kartu angka menghitung naik"},
+    {"id": "s03", "narasi": "Cukup untuk mengelilingi Bumi tujuh setengah kali.", "visual": "bumi, panah melingkar, label tangan"}
+  ]
+}

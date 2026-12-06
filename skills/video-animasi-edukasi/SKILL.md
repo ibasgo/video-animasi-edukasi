@@ -1,0 +1,217 @@
+---
+name: video-animasi-edukasi
+description: Membuat video animasi edukasi sains berbahasa Indonesia (gaya diorama 3D sinematik seperti Shorts Motionformat, atau motion graphics 2D datar/kertas, ±1–2 menit, 16:9 atau 9:16) dari sebuah topik sampai file Blender siap render: riset fakta, naskah narasi, storyboard, suara narasi TTS, animasi di Blender, lalu pengguna merender sendiri di Blender. Gunakan saat pengguna minta "buatkan video animasi", "video penjelasan/explainer", "video edukasi", konten YouTube/Shorts/Reels/TikTok bergaya animasi, atau menyebut Blender untuk video. Use for any request to make an animated explainer video with Blender.
+---
+
+# Video Animasi Edukasi (Blender)
+
+Skill ini mengubah **satu topik** menjadi **scene.blend yang siap dirender**, lengkap dengan suara
+narasi dan pengaturan output MP4. **Rendering penuh dikerjakan oleh pengguna di Blender**, bukan
+oleh Claude, karena pengguna ingin kredit tidak terpakai untuk render. Claude hanya merender beberapa
+gambar diam beresolusi 50% untuk memeriksa visual.
+
+Gaya acuannya adalah video sains pendek ala channel *Motionformat*: ilustrasi datar yang lucu,
+karakter berwajah, judul dengan kata yang disorot, angka besar di kartu, anotasi tulisan tangan,
+dan gerak yang selalu sinkron dengan narasi. Detail tiap gaya ada di `references/gaya.md`.
+
+Isi folder skill:
+- `scripts/motionkit.py`: pustaka animasi 2D untuk Blender. API-nya ada di `references/api.md`.
+- `scripts/tts.py`: membuat narasi suara, `timing.json` (waktu per shot dan per kata), dan `subtitle.srt`.
+- `scripts/build.py`: dijalankan di Blender headless. Menyusun adegan, menyimpan `scene.blend` dan `render.command`, serta merender gambar cek.
+- `scripts/periksa.py`: opsional, dipakai setelah pengguna merender. Membuat lembar kontak atau membakar subtitle ke video.
+- `assets/contoh/`: contoh proyek lengkap (`naskah.json` dan `adegan.py`). Baca dulu sebelum menulis adegan.
+- `assets/fonts/`: Fredoka (`judul.ttf`), Nunito Bold (`teks.ttf`), dan Patrick Hand (`tangan.ttf`), semuanya OFL, subset latin. Simbol seperti ≈ × → tidak tersedia, jadi pakai ± atau x, atau gambar panah dengan `mk.panah()`.
+
+Path Blender di macOS: `/Applications/Blender.app/Contents/MacOS/Blender`. Di bawah ini ditulis `$BL`.
+Path skill ditulis `$SK`: folder tempat SKILL.md ini berada ("Base directory for this skill"; biasanya `~/.claude/skills/video-animasi-edukasi`, atau folder cache plugin bila dipasang sebagai plugin).
+
+## Alur kerja
+
+Buat proyek di `<folder kerja>/video/<slug>/`. Tunjukkan naskah ke pengguna sebelum masuk tahap animasi.
+
+### 1. Riset dan naskah
+- Verifikasi setiap angka dan fakta dengan sumber tepercaya (NASA, USGS, jurnal, ensiklopedia) menggunakan pencarian web. Catat sumbernya untuk deskripsi video.
+- Tulis naskah mengikuti `references/naskah.md`: hook berupa pertanyaan, kejutan, penjelasan bertahap, analogi angka, dan kalimat penutup yang menggemakan pembuka. Panjangnya 120–220 kata (sekitar 60–100 detik).
+- Pecah naskah menjadi **shot** berisi 1–2 kalimat. Satu shot setara satu ide visual.
+- Tulis `naskah.json` (format di bawah). **Minta persetujuan pengguna atas naskah** sebelum lanjut.
+
+### 2. Suara narasi
+```bash
+python3 $SK/scripts/tts.py video/<slug>
+```
+Perintah ini menghasilkan `audio/*.wav`, `audio/narasi.wav`, `timing.json`, dan `subtitle.srt`. Durasi
+setiap shot mengikuti panjang suaranya. Mesin default adalah `edge` (suara neural Microsoft
+id-ID-GadisNeural/ArdiNeural, butuh internet, memberi waktu per kata yang akurat). Paket ini sudah
+terpasang di `$SK/.venv` atau `~/.config/video-animasi-edukasi/.venv`, dan tts.py otomatis memakainya. Bila belum ada: `python3 -m venv ~/.config/video-animasi-edukasi/.venv && ~/.config/video-animasi-edukasi/.venv/bin/pip install edge-tts`. Jika offline, pakai `--mesin say` (Damayanti).
+
+**ElevenLabs:** dipakai bila pengguna memilihnya (`"mesin": "elevenlabs"`). Suaranya paling natural, dan
+server memberi waktu per huruf yang presisi, jadi sinkron animasi paling tepat. Kunci ada di `ELEVENLABS_API_KEY`
+dan diatur pengguna sendiri (jangan pernah meminta atau mengetik kuncinya). Pilih suara dengan
+`python3 tts.py --suara-elevenlabs`, lalu isi `"eleven_voice": "<voice_id>"`. Opsi lain: `eleven_model` (bawaan
+`eleven_multilingual_v2`; `eleven_v3`/`eleven_v4` lebih ekspresif dan memakai `eleven_bahasa: "id"`) dan
+`eleven_settings` ({stability, similarity_boost, style, speed}). Kalimat shot sebelum/sesudah ikut dikirim sebagai
+konteks supaya intonasi antar-shot nyambung. Paket gratis wajib mencantumkan atribusi dan tidak boleh komersial,
+jadi untuk channel yang dimonetisasi perlu paket berbayar. Ingatkan pengguna soal ini.
+
+**Gemini TTS (Google AI Studio):** dipakai bila pengguna memilihnya (`"mesin": "gemini"` atau `--mesin gemini`).
+Suaranya ekspresif dan bisa diberi arahan gaya lewat `gemini_gaya`. Waktu per kata hanya diperkirakan, jadi beri
+jeda pop-in sedikit lebih longgar. Syaratnya, variabel `GEMINI_API_KEY` sudah diatur oleh **pengguna sendiri**
+(`~/.zshrc`). Jangan pernah meminta atau mengetikkan kunci itu. Jika muncul galat 404, nama model sudah berubah:
+cek nama model TTS terbaru di AI Studio, lalu isi `gemini_model`. Teks narasi dikirim ke Google, dan kuota gratisnya terbatas.
+Untuk mengganti suara di proyek yang sudah jadi, ubah `suara`, jalankan tts.py, lalu jalankan build.py lagi.
+Waktu animasi mengikuti suara yang baru secara otomatis. Bila angka atau singkatan
+terbaca aneh, isi field `ucapan` dengan versi yang dieja ("tiga ratus delapan puluh empat ribu").
+Field `narasi` tetap dipakai untuk subtitle.
+
+### 3. Adegan (`adegan.py`)
+- Pilih palet di `references/gaya.md` sesuai suasana topik.
+- Tulis `adegan.py` memakai `mk` (motionkit) dan `film`. Setiap shot: `sh = film.shot('s01')`.
+  **Sinkronkan gerak dengan kata yang diucapkan**: `mk.muncul(obj, sh.word('384'))`.
+- Aturan gerak:
+  - Selalu ada sesuatu yang bergerak, setidaknya satu aksi setiap 1–2 detik.
+  - Objek idle diberi `ayun` atau `goyang`.
+  - Setiap pergantian adegan memakai `transisi`.
+  - Penutup kembali ke adegan pembuka.
+- Batasi masa tampil objek dengan `mk.adegan(sh, obj, ...)` agar adegan tidak saling tumpang.
+
+### 4. Bangun dan periksa (hemat)
+```bash
+$BL -b --factory-startup --python $SK/scripts/build.py -- video/<slug> --cek 1.2,4.5,9,15
+```
+- Pilih 6–12 momen penting (setelah elemen muncul, di tengah transisi, dan saat angka puncak), lalu
+  gabungkan hasilnya menjadi satu lembar agar hemat:
+  `ffmpeg -pattern_type glob -i 'video/<slug>/cek/t*.png' -vf "scale=640:-1,tile=3x4" -frames:v 1 video/<slug>/cek/lembar.jpg`.
+  Lihat lembar itu dengan Read.
+- Periksa teks yang terpotong atau keluar layar, tumpukan yang salah, objek yang tidak muncul,
+  keterbacaan, dan kepadatan. Perbaiki, lalu bangun ulang. Maksimal 2–3 putaran.
+- **Jangan merender video penuh** kecuali pengguna memintanya secara eksplisit.
+
+### 5. Serahkan ke pengguna untuk dirender
+Sampaikan ke pengguna:
+- **Cara A:** klik dua kali `video/<slug>/render.command` di Finder. Blender merender di belakang
+  layar, lalu `<slug>.mp4` terbuka otomatis.
+- **Cara B:** buka `scene.blend` di Blender, lalu pilih **Render → Render Animation** (Ctrl+F12).
+  Hasilnya bernama `<slug>0001-NNNN.mp4` dan sudah berisi suara.
+- Perkiraan waktu render di Apple M4 sekitar 0,35 detik per frame pada 1080p/30fps, atau sekitar
+  15–20 menit untuk video 90 detik.
+- Sertakan juga judul YouTube, deskripsi (ringkasan, sumber, tagar), dan `subtitle.srt` untuk diunggah.
+
+Jika pengguna membuka `scene.blend` di Blender dengan add-on MCP aktif, konektor Blender
+(`mcp__Blender__*`) bisa dipakai untuk melihat atau menyunting adegan secara langsung. Ini opsional.
+
+## Pilih gaya dulu: `references/katalog-gaya.md`
+
+Ada ±20 gaya dari channel acuan (diorama 3D, isometrik teknis, potongan lapisan, voxel,
+kamera termal, peta kartun, komik noir, pixel-RPG, dll.) beserta status kesiapan dan
+perkiraan lama render. Sebelum menulis adegan, tawarkan 2–3 gaya yang cocok dengan topik
+(sebut lama rendernya) dan biarkan pengguna memilih. Lihat gambar acuannya di
+`references/contoh-gaya/<nama>.jpg` sebelum membangun.
+
+## Mode sinema (diorama 3D) — BAWAAN untuk Shorts/Reels
+
+Pengguna menilai gaya 2D datar "kurang bagus"; acuan mutunya adalah Shorts Motionformat:
+diorama 3D di atas meja, kamera yang selalu meluncur pelan, latar buram (DOF), cahaya
+hangat dengan bayangan lembut, satu set yang terus berubah (bukan ganti layar), dan teks
+narasi serif kata demi kata di kiri atas dengan kata kunci miring emas. Pakai mode ini
+kecuali pengguna minta gaya datar.
+
+- `naskah.json`: `"gaya": "sinema"`. Tiap shot boleh punya `"kapsi"` (teks layar);
+  `*kata*` = sorot emas miring. Tanpa `kapsi`, dipakai `narasi`.
+- `adegan.py` memakai `sn` (scripts/sinema.py), dalam METER (z ke atas, meja di z=0):
+  `sn.kotak/silinder/bola/prisma/bidang/cakram/garis/garis_putus/busur/teks3d`,
+  `sn.rumah3d/pin/pohon3d`, `sn.bahan(warna, kasar, logam, emisi, alpha, kaca, lapis)`,
+  `sn.bahan_kayu/bahan_kertas/bahan_gradasi`, `sn.tata_cahaya`, `sn.cahaya(..., kilau=0)`.
+  Animasi: `sn.tumbuh` (sumbu='z' = naik dari meja), `susut`, `jatuh`, `gerak`, `putar`,
+  `skala`, `denyut`, `ayun`, `gambar` (garis tergambar), `pudar` (relatif ke alfa asli),
+  `nyala`/`nyala_bahan`/`nyala_cahaya`, `kepak`, `terbang`.
+- Kamera: `sn.kamera(t, posisi, titik_lihat, lens=, f=)` tiap 3–6 detik; JANGAN biarkan
+  diam. f/2–2,8 pada benda berukuran cm memberi kesan miniatur.
+- Teks narasi TIDAK dibuat di adegan.py: build.py membuat scene "Final" (rekaman diorama +
+  vinyet + strip teks per kata) secara otomatis; render.command memakai `-S Final`.
+- Contoh lengkap: `assets/contoh-sinema/` (QGIS, 12 shot, portrait).
+- Waktu render: `"kualitas": "cepat"` (bawaan) ±0,85 dtk/frame pada 1080×1920 (M4) →
+  video 100 detik ≈ 45 menit; `"kualitas": "penuh"` (motion blur, sampel 32) ±2 dtk/frame
+  → 1,5–2 jam, hanya bila pengguna minta. Selalu sampaikan perkiraan ini.
+- Jebakan: benda gepeng (skala 0 di satu sumbu) tetap berbayang → `tumbuh` sudah
+  menyembunyikannya sebelum muncul; lampu area tampak sebagai kotak putih di meja mengilap →
+  `kilau=0`; label melayang pakai `hadap_kamera=True`; kamera jangan berada di antara
+  benda melayang (lihat dari atas-depan, jarak cukup).
+
+## Mode isometrik teknis (`"gaya": "isometrik"`)
+
+Pakai `sn` yang sama, plus: latar gradasi biru tua (Final), benda melayang tanpa lantai,
+tanpa DOF, cahaya `sn.tata_cahaya_studio()`, teks narasi `tebal-bawah` (DIN, kuning).
+- Per shot di naskah: `"hud": "MASKER N95 › DIBONGKAR"` (bagian terakhir emas) dan
+  `"zoom": "×200"`. Top-level `"inset": {"waktu": 3.0, "label": "masker|utuh", "dari": "s02",
+  "jari": 0.42}` = lingkaran cuplikan di kanan atas.
+- `sn.label(anchor, 'Nama bagian', t, sub='keterangan', t_akhir=)`: titik + garis + teks
+  mono di atas pelat gelap; sisi kiri/kanan dipilih otomatis agar muat. anchor = objek
+  (mis. `sn.grup` kecil yang di-parent ke bagian) atau titik. KUNCI KAMERA DULU sebelum
+  memanggil label (posisinya dihitung dari kamera pada waktu t). t_akhir harus > t.
+- `sn.bongkar([(obj, (dx,dy,dz)), ...], t)` / `sn.rakit(...)`; `sn.potong(objs, t)` untuk
+  tampilan potongan; `sn.aliran(a, b, t0, t1)` garis-garis aliran bercahaya.
+- Pindah skala (mis. ×1 → ×200): bangun dunia mikro jauh (x = 30) lalu kamera "menyelam"
+  ke benda dan melompat ke dunia mikro dengan kunci CONSTANT (lihat contoh).
+- Contoh: `assets/contoh-isometrik/` (masker N95, 5 shot, ±38 detik).
+
+## Versi portrait (9:16) dari video yang sama
+Pengguna sering meminta versi landscape dan portrait sekaligus. Jangan menulis dua adegan terpisah:
+1. Tulis satu `adegan.py` yang sadar orientasi:
+   - `V = film.H > film.W`.
+   - Helper `L(nilai_landscape, nilai_portrait)` untuk setiap posisi, skala, atau ukuran yang berbeda.
+   - Judul panjang dipecah dua baris di portrait dengan penanda `|`. Contoh helper `J()` ada di
+     `video/qgis-kesehatan/adegan.py` pada proyek pengguna.
+2. Buat folder `video/<slug>-portrait/` berisi `naskah.json` hasil salinan (ubah `slug` dan
+   `"resolusi": [1080, 1920]`), lalu salin folder `audio/`. Setelah itu jalankan `tts.py`. Hasilnya
+   diambil dari cache, jadi tidak ada sintesis ulang.
+3. Isi `adegan.py` portrait cukup memanggil file landscape. Variabel `PROYEK` tersedia dari build.py:
+   ```python
+   import os
+   _sumber = os.path.join(PROYEK, '..', '<slug>', 'adegan.py')
+   exec(compile(open(_sumber).read(), _sumber, 'exec'))
+   ```
+4. Kiat tata letak portrait (x ±5,4, y ±9,6):
+   - Susun elemen bertumpuk vertikal, bukan berdampingan.
+   - Peta lebar bisa diputar 90° lewat fungsi transformasi koordinat `T(x, y) -> (-y*k, x*k)`.
+   - Perbesar latar dan tanah agar bagian bawah layar tidak kosong.
+   - Judul ditaruh di y sekitar 8,7.
+
+## Format `naskah.json`
+```json
+{
+  "judul": "Kenapa Bulan seperti mengikuti kita?",
+  "slug": "bulan-mengikuti",
+  "palet": "malam",                     // malam | kertas | stiker | kolase  (lihat gaya.md)
+  "warna": {"sorot": "#ffd23f"},        // opsional: timpa warna palet
+  "fps": 30,
+  "resolusi": [1920, 1080],             // [1080, 1920] untuk Shorts/Reels (layar 10.8 x 19.2 unit)
+  "suara": {"mesin": "auto", "edge_voice": "id-ID-GadisNeural", "laju": "+5%",
+            "say_voice": "Damayanti", "say_rate": 180,
+            "gemini_model": "gemini-2.5-flash-preview-tts", "gemini_voice": "Kore",
+            "gemini_gaya": "Bacakan dengan nada ramah dan penuh rasa ingin tahu"},   // mesin: auto | edge | gemini | elevenlabs | say
+            // elevenlabs: "eleven_voice": "<voice_id>", "eleven_model": "eleven_multilingual_v2"
+  "musik": "musik/latar.mp3",           // opsional, otomatis mengecil saat narator bicara
+  "volume_musik": 0.12,
+  "font": {"judul": "/path/Fredoka-Bold.ttf"},   // opsional
+  "jeda_awal": 0.35, "jeda_akhir": 0.45,
+  "shots": [
+    {"id": "s01", "narasi": "Teks untuk subtitle.", "ucapan": "(opsional) teks yang dibacakan",
+     "visual": "catatan storyboard", "durasi_min": 3.0}
+  ]
+}
+```
+(Komentar `//` di atas hanya penjelasan; JSON aslinya tidak boleh berisi komentar.)
+
+## Kesalahan umum
+- `kartu_angka` diisi nilai **akhir**, lalu `hitung()` menganimasikannya dari nilai awal.
+- Koordinat layar 16:9 adalah x ±9,6 dan y ±5,4. Sisakan margin sekitar 0,6. Judul ada di kiri atas (−9, 4,55).
+- Objek yang dibuat lewat `muncul()` otomatis tersembunyi sebelum waktunya, tetapi tetap perlu
+  `mk.adegan()` atau `mk.hilang()` agar hilang setelah shot selesai.
+- Elemen bergerak lintas shot (mis. mobil berjalan terus) cukup dibuat satu kali dengan `mk.tampil(obj, t0, t1)`.
+- Jika kata di `sh.word()` tidak ditemukan, build mencetak PERINGATAN. Cocokkan dengan teks `ucapan`, bukan `narasi`.
+- Untuk objek yang digeser lalu diberi `ayun` atau `goyang` pada sumbu yang sama, pecah idle-nya menjadi
+  dua rentang (sebelum dan sesudah gerak). Kalau tidak, keyframe idle menimpa gerakannya.
+- Anak yang ditambahkan ke sebuah grup **setelah** `mk.tampil(grup, ...)` tidak ikut dibatasi waktunya.
+  Panggil `tampil` atau `adegan` setelah semua anak dibuat.
+- Judul (`mk.judul`) otomatis menempel di layar, sehingga tetap terlihat walau kamera zoom atau geser.
+  Pakai `mk.di_layar(obj)` untuk label atau kartu yang juga harus menempel di layar.

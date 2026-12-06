@@ -1,0 +1,7 @@
+Font di folder ini berlisensi SIL Open Font License 1.1 (bebas dipakai, termasuk komersial):
+  judul.ttf  = Fredoka SemiBold (600)     — Google Fonts
+  teks.ttf   = Nunito Bold (700)          — Google Fonts
+  tangan.ttf = Patrick Hand Regular       — Google Fonts
+Diunduh dari Fontsource (subset latin). Simbol khusus seperti ≈ × → mungkin tidak tersedia;
+tulis "±", "x", atau gambar panah dengan mk.panah().
+Ganti font: timpa file dengan nama yang sama, atau isi "font" di naskah.json.

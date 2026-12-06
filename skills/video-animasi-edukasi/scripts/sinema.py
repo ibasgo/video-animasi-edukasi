@@ -1,0 +1,1122 @@
+"""sinema — mode diorama 3D sinematik (gaya Shorts Motionformat) untuk Blender 5.x.
+
+Aktif bila naskah.json berisi  "gaya": "sinema".  Bedanya dengan motionkit (2D datar):
+  * kamera perspektif yang SELALU bergerak pelan (dolly) + DOF (latar buram),
+  * benda 3D bercahaya fisik (cahaya kunci hangat, bayangan lembut, AgX, bloom),
+  * satu set (meja) yang terus berubah, bukan ganti layar,
+  * teks narasi muncul kata demi kata (serif, kiri atas, kata kunci miring emas)
+    dibuat OTOMATIS dari naskah, sebagai strip teks di scene "Final".
+
+Satuan dunia = meter; z ke atas; meja di z = 0. Waktu = detik absolut (sh.t0, sh.word()).
+Fungsi animasi umum (kf, nilai, tampil) dipinjam dari motionkit.
+"""
+import bpy, bmesh, math, os, random
+import motionkit as mk
+from motionkit import kf, nilai, hex2lin, tampil
+
+FILM = None
+SERIF = '/System/Library/Fonts/Supplemental/Georgia.ttf'
+SERIF_I = '/System/Library/Fonts/Supplemental/Georgia Italic.ttf'
+SERIF_B = '/System/Library/Fonts/Supplemental/Georgia Bold.ttf'
+EMAS = '#e9c46a'
+KREM = '#f6efe2'
+
+
+def _font(path):
+    if not os.path.exists(path):
+        path = mk.FILM.font('judul').filepath if mk.FILM.font('judul') else path
+    return bpy.data.fonts.load(path, check_existing=True)
+
+
+# ================================================================ setup
+def setup(film, latar='#120d0a', terang_latar=1.0, sampel=None):
+    """naskah.json "kualitas": "cepat" (bawaan, ±2x lebih cepat) | "penuh" (motion blur, sampel 32)."""
+    global FILM
+    penuh = film.cfg.get('kualitas', 'cepat') == 'penuh'
+    sampel = sampel or (32 if penuh else 12)
+    FILM = film
+    mk.FILM = film
+    sc = bpy.context.scene
+    sc.name = 'Diorama'
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o)
+    r = sc.render
+    sc.render.engine = 'BLENDER_EEVEE'
+    r.resolution_x, r.resolution_y = film.res
+    r.fps = film.fps
+    sc.frame_start, sc.frame_end = 1, film.f(film.total) - 1
+    try:
+        sc.view_settings.view_transform = 'AgX'
+        for lk in ('AgX - Medium High Contrast', 'Medium High Contrast'):
+            try:
+                sc.view_settings.look = lk; break
+            except Exception:
+                pass
+    except Exception:
+        sc.view_settings.view_transform = 'Filmic'
+    e = sc.eevee
+    e.taa_render_samples = sampel
+    for k, v in (('use_shadows', True), ('shadow_ray_count', 2 if penuh else 1), ('shadow_step_count', 6 if penuh else 4),
+                 ('use_raytracing', False), ('use_fast_gi', False)):
+        if hasattr(e, k):
+            setattr(e, k, v)
+    r.use_motion_blur = penuh
+    r.motion_blur_shutter = 0.5
+    w = bpy.data.worlds.new('Dunia'); sc.world = w
+    try:
+        bg = w.node_tree.nodes['Background']
+        bg.inputs[0].default_value = hex2lin(latar); bg.inputs[1].default_value = terang_latar
+    except Exception:
+        w.color = hex2lin(latar)[:3]
+    # kamera + titik fokus
+    cd = bpy.data.cameras.new('Kamera')
+    cd.lens, cd.sensor_width = 50, 36
+    cd.clip_start, cd.clip_end = 0.02, 300
+    cam = bpy.data.objects.new('Kamera', cd); film.col.objects.link(cam)
+    fok = bpy.data.objects.new('Fokus', None); film.col.objects.link(fok)
+    c = cam.constraints.new('TRACK_TO'); c.target = fok
+    c.track_axis, c.up_axis = 'TRACK_NEGATIVE_Z', 'UP_Y'
+    iso = film.cfg.get('gaya') == 'isometrik'
+    film.iso = iso
+    cd.dof.use_dof = not iso; cd.dof.focus_object = fok; cd.dof.aperture_fstop = 2.8
+    if iso:                         # latar dari scene Final (gradasi); benda melayang tanpa lantai
+        r.film_transparent = True
+        if 'latar' not in film.cfg:
+            try:
+                w.node_tree.nodes['Background'].inputs[0].default_value = hex2lin('#6d7f90')
+                w.node_tree.nodes['Background'].inputs[1].default_value = 0.9
+            except Exception:
+                pass
+    cd.dof.aperture_blades = 7
+    if film.H > film.W:
+        cd.shift_y = 0.05          # subjek sedikit turun: ruang atas untuk teks
+    sc.camera = cam
+    film.cam, film.fokus = cam, fok
+    _komposit(sc)
+    return film
+
+
+def _komposit(sc):
+    """Bloom halus untuk benda bercahaya."""
+    try:
+        ng = bpy.data.node_groups.new('Komposit', 'CompositorNodeTree')
+        sc.compositing_node_group = ng
+        ng.interface.new_socket('Image', in_out='OUTPUT', socket_type='NodeSocketColor')
+        rl = ng.nodes.new('CompositorNodeRLayers')
+        gl = ng.nodes.new('CompositorNodeGlare')
+        out = ng.nodes.new('NodeGroupOutput')
+        for k, v in (('Type', 'Bloom'), ('Quality', 'High'), ('Threshold', 1.2),
+                     ('Strength', 0.35), ('Size', 0.6)):
+            s = gl.inputs.get(k)
+            if s is not None:
+                try:
+                    s.default_value = v
+                except Exception:
+                    pass
+        ng.links.new(rl.outputs['Image'], gl.inputs['Image'])
+        ng.links.new(gl.outputs['Image'], out.inputs[0])
+    except Exception as ex:
+        print('[sinema] komposit dilewati:', ex)
+
+
+# ================================================================ kamera
+def kamera(t, pos, lihat, lens=None, f=None):
+    """Kunci posisi kamera & titik yang dilihat pada waktu t. Di antara kunci, kamera meluncur
+    halus (Bezier). Beri kunci tiap 3–6 detik supaya kamera tidak pernah diam."""
+    cam, fok = FILM.cam, FILM.fokus
+    kf(cam, 'location', t, pos)
+    kf(fok, 'location', t, lihat)
+    if lens is not None:
+        kf(cam.data, 'lens', t, lens)
+    if f is not None:
+        kf(cam.data.dof, 'aperture_fstop', t, f)
+
+
+def goyang_kamera(t0, t1, amp=0.006, periode=3.7):
+    """Getar tangan sangat halus (handheld) lewat modifier noise."""
+    cam = FILM.cam
+    cam.keyframe_insert('location', frame=FILM.f(t0))
+    for fc in mk._fcurves(cam):
+        if fc.data_path == 'location':
+            m = fc.modifiers.new('NOISE')
+            m.scale, m.strength = periode * FILM.fps, amp * 2
+            m.phase = fc.array_index * 13.7
+
+
+# ================================================================ cahaya
+def cahaya(jenis, pos, energi, warna='#fff1dc', ukuran=1.0, arah=None, lihat=None, nama='cahaya', bayang=True, kilau=1.0):
+    """kilau=0: lampu tidak tampak sebagai pantulan (kotak putih) di permukaan mengilap."""
+    L = bpy.data.lights.new(nama, jenis)
+    L.specular_factor = kilau
+    L.energy, L.color = energi, hex2lin(warna)[:3]
+    if jenis == 'AREA':
+        L.size = ukuran
+    elif jenis in ('POINT', 'SPOT'):
+        L.shadow_soft_size = ukuran
+    elif jenis == 'SUN':
+        L.angle = math.radians(ukuran)
+    try:
+        L.use_shadow = bayang
+    except Exception:
+        pass
+    o = bpy.data.objects.new(nama, L); o.location = pos; FILM.col.objects.link(o)
+    if lihat is not None:
+        t = bpy.data.objects.new(nama + '_t', None); t.location = lihat; FILM.col.objects.link(t)
+        c = o.constraints.new('TRACK_TO'); c.target = t
+        c.track_axis, c.up_axis = 'TRACK_NEGATIVE_Z', 'UP_Y'
+    elif arah is not None:
+        o.rotation_euler = [math.radians(a) for a in arah]
+    return o
+
+
+def tata_cahaya(pusat=(0, 0, 0), kunci=900, isi=120, warna_kunci='#ffd9a8', warna_isi='#9fb6ff'):
+    """Tata cahaya standar diorama: kunci hangat besar dari kiri-atas, isi dingin dari kanan."""
+    x, y, z = pusat
+    a = cahaya('AREA', (x - 4, y - 3, 6), kunci, warna_kunci, ukuran=4, lihat=pusat, nama='kunci')
+    b = cahaya('AREA', (x + 5, y + 2, 3), isi, warna_isi, ukuran=6, lihat=pusat, nama='isi', bayang=False, kilau=0)
+    c = cahaya('AREA', (x + 1, y + 6, 4), isi * 1.5, '#ffe7c4', ukuran=3, lihat=pusat, nama='pinggir', kilau=0.3)
+    return a, b, c
+
+
+def tata_cahaya_studio(pusat=(0, 0, 0), kunci=4.0, warna_kunci='#fff4e6'):
+    """Cahaya studio bersih untuk gaya isometrik: matahari lembut + pinggir dingin."""
+    x, y, z = pusat
+    a = cahaya('SUN', (x - 3, y - 4, 6), kunci, warna_kunci, ukuran=8, lihat=pusat, nama='kunci')
+    b = cahaya('SUN', (x + 4, y + 3, 2), kunci * 0.35, '#bcd4ff', ukuran=15, lihat=pusat, nama='pinggir', bayang=False)
+    return a, b
+
+
+# ================================================================ bahan (material)
+_BAHAN = {}
+
+
+def _pbsdf(m):
+    nt = m.node_tree
+    return next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+
+
+def bahan(warna, kasar=0.55, logam=0.0, emisi=0.0, warna_emisi=None, alpha=1.0, kaca=0.0,
+          lapis=0.0, nama=None, unik=False):
+    """Material fisik (Principled). emisi>0 = menyala (kena bloom). kaca>0 = transmisi.
+    Material dibagi-pakai; unik=True membuat salinan sendiri (perlu bila akan dianimasikan)."""
+    key = (warna, kasar, logam, emisi, warna_emisi, alpha, kaca, lapis)
+    if not unik and key in _BAHAN:
+        return _BAHAN[key]
+    m = bpy.data.materials.new(nama or 'bahan')
+    try:
+        m.use_nodes = True
+    except Exception:
+        pass
+    b = _pbsdf(m)
+    b.inputs['Base Color'].default_value = hex2lin(warna)
+    b.inputs['Roughness'].default_value = kasar
+    b.inputs['Metallic'].default_value = logam
+    if emisi:
+        b.inputs['Emission Color'].default_value = hex2lin(warna_emisi or warna)
+        b.inputs['Emission Strength'].default_value = emisi
+    if kaca:
+        b.inputs['Transmission Weight'].default_value = kaca
+    if lapis:
+        b.inputs['Coat Weight'].default_value = lapis
+    b.inputs['Alpha'].default_value = alpha
+    if alpha < 1:
+        _bayang_tembus(m)
+    m.diffuse_color = hex2lin(warna)
+    if not unik:
+        _BAHAN[key] = m
+    return m
+
+
+def _bayang_tembus(m):
+    for k in ('use_transparent_shadow', 'use_transparency_overlap'):
+        if hasattr(m, k):
+            try:
+                setattr(m, k, True)
+            except Exception:
+                pass
+
+
+def _tekstur(m, skala=8.0, kuat=0.12, jenis='noise', warna2=None, pita=None):
+    """Tambah serat (kertas/kayu) pada Base Color material."""
+    nt = m.node_tree; b = _pbsdf(m)
+    base = tuple(b.inputs['Base Color'].default_value)
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    if jenis == 'kayu':      # serat memanjang searah x
+        tx = nt.nodes.new('ShaderNodeTexNoise')
+        tx.inputs['Scale'].default_value = skala
+        tx.inputs['Detail'].default_value = 8
+        tx.inputs['Roughness'].default_value = 0.6
+        mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (0.25, 9, 1)
+        nt.links.new(tc.outputs['Object'], mp.inputs['Vector']); nt.links.new(mp.outputs[0], tx.inputs['Vector'])
+        fac = tx.outputs['Fac']
+    else:
+        tx = nt.nodes.new('ShaderNodeTexNoise')
+        tx.inputs['Scale'].default_value = skala
+        tx.inputs['Detail'].default_value = 10
+        tx.inputs['Roughness'].default_value = 0.65
+        nt.links.new(tc.outputs['Object'], tx.inputs['Vector'])
+        fac = tx.outputs['Fac']
+    ramp = nt.nodes.new('ShaderNodeValToRGB')
+    c2 = hex2lin(warna2) if warna2 else tuple(max(0, v * (1 - kuat * 3)) for v in base[:3]) + (1,)
+    ramp.color_ramp.elements[0].color = c2
+    ramp.color_ramp.elements[1].color = base
+    ramp.color_ramp.elements[0].position = 0.35 if not pita else pita[0]
+    ramp.color_ramp.elements[1].position = 0.75 if not pita else pita[1]
+    nt.links.new(fac, ramp.inputs['Fac'])
+    nt.links.new(ramp.outputs['Color'], b.inputs['Base Color'])
+    return m
+
+
+def bahan_kertas(warna='#efe4cc', kuat=0.08, tua=False):
+    m = bahan(warna, kasar=0.85, unik=True, nama='kertas')
+    _tekstur(m, skala=14 if not tua else 5, kuat=kuat if not tua else 0.18)
+    return m
+
+
+def bahan_kayu(warna='#6b4226', warna2='#3e2414'):
+    m = bahan(warna, kasar=0.45, lapis=0.3, unik=True, nama='kayu')
+    _tekstur(m, skala=1.6, jenis='kayu', warna2=warna2, pita=(0.3, 0.75))
+    return m
+
+
+def bahan_gradasi(warna_tengah='#ffef9a', warna_luar='#e63b2e', kuat=4.0, nama='panas'):
+    """Gumpalan bercahaya bulat (untuk peta panas): tengah terang, pinggir memudar."""
+    m = bpy.data.materials.new(nama)
+    try:
+        m.use_nodes = True
+    except Exception:
+        pass
+    m.surface_render_method = 'BLENDED'
+    nt = m.node_tree; nt.nodes.clear()
+    out = nt.nodes.new('ShaderNodeOutputMaterial')
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    gr = nt.nodes.new('ShaderNodeTexGradient'); gr.gradient_type = 'SPHERICAL'
+    nt.links.new(tc.outputs['Object'], gr.inputs['Vector'])
+    ramp = nt.nodes.new('ShaderNodeValToRGB')
+    el = ramp.color_ramp.elements
+    el[0].position, el[0].color = 0.0, hex2lin(warna_luar)[:3] + (0.0,)
+    el[1].position, el[1].color = 0.75, hex2lin(warna_tengah)[:3] + (1.0,)
+    e3 = el.new(0.35); e3.color = hex2lin(warna_luar)[:3] + (0.75,)
+    nt.links.new(gr.outputs['Fac'], ramp.inputs['Fac'])
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = kuat
+    nt.links.new(ramp.outputs['Color'], em.inputs['Color'])
+    tr = nt.nodes.new('ShaderNodeBsdfTransparent')
+    mix = nt.nodes.new('ShaderNodeMixShader')
+    a = nt.nodes.new('ShaderNodeValue'); a.name = 'Alpha'; a.outputs[0].default_value = 1.0
+    mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'
+    nt.links.new(ramp.outputs['Alpha'], mul.inputs[0]); nt.links.new(a.outputs[0], mul.inputs[1])
+    nt.links.new(mul.outputs[0], mix.inputs['Fac'])
+    nt.links.new(tr.outputs[0], mix.inputs[1]); nt.links.new(em.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs['Surface'])
+    return m
+
+
+# ================================================================ objek dasar
+def _link(o, parent=None, pos=(0, 0, 0), rot=(0, 0, 0)):
+    FILM.col.objects.link(o)
+    if parent is not None:
+        o.parent = parent
+    o.location = pos
+    o.rotation_euler = [math.radians(a) for a in rot]
+    return o
+
+
+def _mesh_obj(nama, bm, m, parent, pos, rot, halus=False):
+    me = bpy.data.meshes.new(nama); bm.to_mesh(me); bm.free()
+    if halus:
+        for p in me.polygons:
+            p.use_smooth = True
+    if m is not None:
+        me.materials.append(m)
+    return _link(bpy.data.objects.new(nama, me), parent, pos, rot)
+
+
+def grup(pos=(0, 0, 0), rot=(0, 0, 0), parent=None, nama='grup'):
+    return _link(bpy.data.objects.new(nama, None), parent, pos, rot)
+
+
+def kotak(ukuran, pos=(0, 0, 0), m=None, bevel=0.0, rot=(0, 0, 0), parent=None, nama='kotak', pusat_bawah=True):
+    """Balok (sx, sy, sz). Titik asal di dasar (pusat_bawah) supaya bisa 'tumbuh' dari meja."""
+    sx, sy, sz = ukuran
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts:
+        v.co.x *= sx; v.co.y *= sy; v.co.z = v.co.z * sz + (sz / 2 if pusat_bawah else 0)
+    o = _mesh_obj(nama, bm, m, parent, pos, rot)
+    if bevel:
+        bv = o.modifiers.new('bevel', 'BEVEL'); bv.width = bevel; bv.segments = 3
+        bv.limit_method = 'ANGLE'
+    return o
+
+
+def silinder(r, h, pos=(0, 0, 0), m=None, n=40, rot=(0, 0, 0), parent=None, nama='silinder', r2=None, bevel=0.0):
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=n, radius1=r, radius2=r if r2 is None else r2, depth=h)
+    for v in bm.verts:
+        v.co.z += h / 2
+    o = _mesh_obj(nama, bm, m, parent, pos, rot, halus=True)
+    o.modifiers.new('ws', 'WEIGHTED_NORMAL') if False else None
+    if bevel:
+        bv = o.modifiers.new('bevel', 'BEVEL'); bv.width = bevel; bv.segments = 2; bv.limit_method = 'ANGLE'
+    return o
+
+
+def bola(r, pos=(0, 0, 0), m=None, parent=None, nama='bola', skala=(1, 1, 1)):
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=16, radius=r)
+    o = _mesh_obj(nama, bm, m, parent, pos, (0, 0, 0), halus=True)
+    o.scale = skala
+    return o
+
+
+def prisma(pts, tinggi, pos=(0, 0, 0), m=None, parent=None, rot=(0, 0, 0), nama='prisma', bevel=0.0):
+    """Ekstrusi poligon 2D (daftar (x,y)) setinggi `tinggi` (untuk gedung, denah, pulau)."""
+    bm = bmesh.new()
+    vs = [bm.verts.new((x, y, 0)) for x, y in pts]
+    f = bm.faces.new(vs)
+    if f.normal.z < 0:
+        f.normal_flip()
+    ex = bmesh.ops.extrude_face_region(bm, geom=[f])
+    for v in [e for e in ex['geom'] if isinstance(e, bmesh.types.BMVert)]:
+        v.co.z += tinggi
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    o = _mesh_obj(nama, bm, m, parent, pos, rot)
+    if bevel:
+        bv = o.modifiers.new('bevel', 'BEVEL'); bv.width = bevel; bv.segments = 2; bv.limit_method = 'ANGLE'
+    return o
+
+
+def bidang(w, h, pos=(0, 0, 0), m=None, parent=None, rot=(0, 0, 0), nama='bidang', tebal=0.0, bevel=0.0):
+    if tebal:
+        return kotak((w, h, tebal), pos, m, bevel=bevel, rot=rot, parent=parent, nama=nama)
+    bm = bmesh.new()
+    bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=0.5)
+    for v in bm.verts:
+        v.co.x *= w; v.co.y *= h
+    return _mesh_obj(nama, bm, m, parent, pos, rot)
+
+
+def cakram(r, pos=(0, 0, 0), m=None, parent=None, nama='cakram', n=64, tebal=0.0):
+    if tebal:
+        return silinder(r, tebal, pos, m, n=n, parent=parent, nama=nama)
+    bm = bmesh.new(); bmesh.ops.create_circle(bm, cap_ends=True, segments=n, radius=r)
+    return _mesh_obj(nama, bm, m, parent, pos, (0, 0, 0))
+
+
+def pts_lingkaran(r, n=48, a0=0, a1=360, cx=0, cy=0):
+    return [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)),
+             cy + r * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + (0 if a1 - a0 >= 360 else 1))]
+
+
+def garis(pts, tebal=0.01, m=None, pos=(0, 0, 0), parent=None, tutup=False, datar=True, nama='garis', rot=(0, 0, 0)):
+    """Garis (kurva bertabung). pts: (x,y) atau (x,y,z). datar=True: pipih seperti tinta di kertas.
+    Bisa 'digambar' dengan gambar(obj, t, dur)."""
+    cu = bpy.data.curves.new(nama, 'CURVE'); cu.dimensions = '3D'
+    cu.bevel_depth = tebal / 2; cu.bevel_resolution = 3; cu.use_fill_caps = True
+    sp = cu.splines.new('POLY'); sp.points.add(len(pts) - 1)
+    for p, q in zip(sp.points, pts):
+        p.co = (q[0], q[1], q[2] if len(q) > 2 else 0, 1)
+    sp.use_cyclic_u = tutup
+    if m is not None:
+        cu.materials.append(m)
+    o = _link(bpy.data.objects.new(nama, cu), parent, pos, rot)
+    if datar:
+        o.scale = (1, 1, 0.08)
+    return o
+
+
+def garis_putus(pts, tebal=0.01, m=None, panjang=0.06, jarak=0.04, **kw):
+    """Garis putus-putus sebagai satu grup; tiap ruas jadi kurva sendiri."""
+    g = grup(kw.get('pos', (0, 0, 0)), parent=kw.get('parent'), nama=kw.get('nama', 'putus'))
+    pts = [tuple(p) + ((0,) if len(p) == 2 else ()) for p in pts]
+    seg, acc, on = [], 0.0, True
+    cur = [pts[0]]
+    for a, b in zip(pts, pts[1:]):
+        d = math.dist(a, b); s = 0.0
+        while s < d:
+            lim = (panjang if on else jarak) - acc
+            step = min(lim, d - s)
+            s += step; acc += step
+            p = tuple(a[i] + (b[i] - a[i]) * s / d for i in range(3))
+            if on:
+                cur.append(p)
+            if acc >= (panjang if on else jarak) - 1e-9:
+                if on:
+                    seg.append(cur)
+                on = not on; acc = 0.0; cur = [p]
+    if on and len(cur) > 1:
+        seg.append(cur)
+    for s in seg:
+        garis(s, tebal, m, parent=g, datar=kw.get('datar', True), nama='ruas')
+    return g
+
+
+def busur(a, b, tinggi=0.4, n=40):
+    """Titik-titik lengkung (parabola) dari a ke b (3D), terangkat setinggi `tinggi`."""
+    a = tuple(a) + ((0,) if len(a) == 2 else ()); b = tuple(b) + ((0,) if len(b) == 2 else ())
+    return [tuple(a[k] + (b[k] - a[k]) * i / n for k in range(2)) +
+            (a[2] + (b[2] - a[2]) * i / n + tinggi * 4 * (i / n) * (1 - i / n),) for i in range(n + 1)]
+
+
+def teks3d(isi, pos=(0, 0, 0), ukuran=0.1, m=None, font=SERIF, rata='CENTER', rot=(0, 0, 0), tebal=0.0,
+           parent=None, nama='teks', jarak_huruf=1.0, hadap_kamera=False):
+    """Teks 3D. Berbaring di meja: rot=(0,0,θ). Berdiri: rot=(90,0,θ). hadap_kamera=True: selalu
+    menghadap kamera (label melayang)."""
+    cu = bpy.data.curves.new(nama, 'FONT')
+    cu.body = isi; cu.font = _font(font); cu.size = ukuran
+    cu.align_x = rata; cu.align_y = 'CENTER'; cu.extrude = tebal
+    cu.space_character = jarak_huruf
+    if m is not None:
+        cu.materials.append(m)
+    o = _link(bpy.data.objects.new(nama, cu), parent, pos, rot)
+    if hadap_kamera:
+        c = o.constraints.new('DAMPED_TRACK'); c.target = FILM.cam; c.track_axis = 'TRACK_Z'
+    return o
+
+
+# ================================================================ benda siap pakai
+def rumah3d(pos, w=0.12, d=0.1, h=0.1, dinding='#e9dfcf', atap='#8c4a3a', rot=0, parent=None,
+            jendela='#ffc879', nyala=0.0, nama='rumah', cerobong=False):
+    """Rumah kecil: badan + atap pelana (+ jendela yang bisa menyala)."""
+    g = grup(pos, (0, 0, rot), parent, nama)
+    kotak((w, d, h), m=bahan(dinding, 0.8), parent=g, bevel=0.003, nama=nama + '_badan')
+    ah = h * 0.55
+    tri = [(-w / 2 - 0.008, 0), (w / 2 + 0.008, 0), (0, ah)]
+    r = prisma(tri, d + 0.016, (0, d / 2 + 0.008, h), bahan(atap, 0.7), parent=g, rot=(90, 0, 0), nama=nama + '_atap')
+    if cerobong:
+        kotak((w * 0.15, w * 0.15, ah * 0.9), (w * 0.25, 0, h + ah * 0.3), bahan('#5b4036', 0.8), parent=g)
+    g['jendela'] = []
+    if jendela:
+        mj = bahan(jendela, 0.4, emisi=nyala, unik=True, nama='jendela')
+        for jx in (-w * 0.25, w * 0.25):
+            j = kotak((w * 0.16, 0.004, h * 0.28), (jx, -d / 2 - 0.001, h * 0.45), mj, parent=g, nama='jendela')
+        g['mat_jendela'] = mj.name
+    return g
+
+
+def pin(pos, warna='#e2463c', tinggi=0.12, parent=None, nama='pin', nyala=0.6):
+    """Penanda peta 3D (jarum + kepala bulat)."""
+    g = grup(pos, parent=parent, nama=nama)
+    m = bahan(warna, 0.3, emisi=nyala, lapis=0.6)
+    silinder(0.004, tinggi * 0.75, m=bahan('#cfcfcf', 0.25, logam=1.0), parent=g, n=12)
+    bola(tinggi * 0.18, (0, 0, tinggi * 0.78), m, parent=g)
+    cakram(tinggi * 0.12, (0, 0, 0.0008), bahan('#000000', 1, alpha=0.25), parent=g)
+    return g
+
+
+def pohon3d(pos, ukuran=0.08, warna='#4f7d4a', parent=None):
+    g = grup(pos, parent=parent, nama='pohon')
+    silinder(ukuran * 0.08, ukuran * 0.5, m=bahan('#6b4a35', 0.8), parent=g, n=10)
+    bola(ukuran * 0.42, (0, 0, ukuran * 0.75), bahan(warna, 0.75), parent=g, skala=(1, 1, 1.15))
+    return g
+
+
+# ================================================================ animasi 3D
+def _ease_set(obj, path, t, ease, arah):
+    pass
+
+
+def tumbuh(o, t, dur=0.55, sumbu='xyz', ease='BACK', arah='EASE_OUT', dari=0.0):
+    """Muncul dengan membesar dari 0 (sumbu='z' = naik dari meja seperti diekstrusi)."""
+    s = nilai(o, 'scale', t + dur)
+    s0 = tuple((s[i] * dari if 'xyz'[i] in sumbu else s[i]) for i in range(3))
+    if t > 0.01:
+        tampil(o, t)          # benda gepeng (skala 0 di satu sumbu) tetap berbayang: sembunyikan dulu
+    kf(o, 'scale', 0, s0 if t > 0.01 else s, 'CONSTANT')
+    kf(o, 'scale', t, s0, ease, arah)
+    kf(o, 'scale', t + dur, s, ease, arah)
+
+
+def susut(o, t, dur=0.35, ease='BACK', arah='EASE_IN'):
+    s = nilai(o, 'scale', t)
+    kf(o, 'scale', t, s, ease, arah)
+    kf(o, 'scale', t + dur, (0.0, 0.0, 0.0), ease, arah)
+
+
+def jatuh(o, t, tinggi=0.6, dur=0.5, ease='BOUNCE', arah='EASE_OUT'):
+    """Jatuh dari atas ke posisinya sekarang (memantul)."""
+    p = nilai(o, 'location', t + dur)
+    p0 = (p[0], p[1], p[2] + tinggi)
+    tumbuh_tersembunyi = nilai(o, 'scale', t + dur)
+    kf(o, 'scale', 0, (0, 0, 0), 'CONSTANT')
+    kf(o, 'scale', t, tumbuh_tersembunyi, 'CONSTANT')
+    kf(o, 'location', t, p0, ease, arah)
+    kf(o, 'location', t + dur, p, ease, arah)
+
+
+def gerak(o, t, dur, ke, dari=None, ease='CUBIC', arah='EASE_IN_OUT'):
+    kf(o, 'location', t, dari if dari is not None else nilai(o, 'location', t), ease, arah)
+    kf(o, 'location', t + dur, ke, ease, arah)
+
+
+def putar(o, t, dur, ke_derajat, ease='CUBIC', arah='EASE_IN_OUT'):
+    kf(o, 'rotation_euler', t, nilai(o, 'rotation_euler', t), ease, arah)
+    kf(o, 'rotation_euler', t + dur, [math.radians(a) for a in ke_derajat], ease, arah)
+
+
+def skala(o, t, dur, ke, ease='CUBIC', arah='EASE_IN_OUT'):
+    ke = (ke, ke, ke) if isinstance(ke, (int, float)) else ke
+    kf(o, 'scale', t, nilai(o, 'scale', t), ease, arah)
+    kf(o, 'scale', t + dur, ke, ease, arah)
+
+
+def denyut(o, t, dur=0.4, kuat=1.25):
+    s = nilai(o, 'scale', t)
+    kf(o, 'scale', t, s, 'SINE', 'EASE_IN_OUT')
+    kf(o, 'scale', t + dur / 2, tuple(v * kuat for v in s), 'SINE', 'EASE_IN_OUT')
+    kf(o, 'scale', t + dur, s, 'SINE', 'EASE_IN_OUT')
+
+
+def ayun(o, t0, t1, amp=0.02, periode=2.4, sumbu=2):
+    """Melayang naik-turun pelan."""
+    base = nilai(o, 'location', t0)
+    n = max(1, int((t1 - t0) / (periode / 2)))
+    for i in range(n + 1):
+        t = t0 + i * (t1 - t0) / n
+        p = list(base); p[sumbu] += amp * (1 if i % 2 else -1) * (0 if i == 0 else 1)
+        kf(o, 'location', t, tuple(p), 'SINE', 'EASE_IN_OUT')
+
+
+def gambar(o, t, dur=0.8, ease='CUBIC', arah='EASE_IN_OUT', mundur=False):
+    """Garis/kurva tergambar dari ujung ke ujung (semua kurva dalam grup)."""
+    kurva = [n for n in mk._tree(o) if n.type == 'CURVE']
+    k = len(kurva)
+    for i, c in enumerate(kurva):
+        a = t + dur * i / max(1, k) * 0.9 if k > 1 else t
+        d = dur / max(1, k) * 1.4 if k > 1 else dur
+        v0, v1 = (1.0, 0.0) if mundur else (0.0, 1.0)
+        if not mundur:
+            kf(c.data, 'bevel_factor_end', 0, v0, 'CONSTANT')
+        kf(c.data, 'bevel_factor_end', a, v0, ease, arah)
+        kf(c.data, 'bevel_factor_end', a + d, v1, ease, arah)
+
+
+def _bahan_unik(o):
+    out = []
+    for n in mk._tree(o):
+        if n.type in ('MESH', 'CURVE', 'FONT') and n.data:
+            mats = n.data.materials
+            for i, m in enumerate(mats):
+                if m is None:
+                    continue
+                if not m.get('sn_unik'):
+                    m2 = m.copy(); m2['sn_unik'] = 1
+                    m2['a0'] = _alpha_socket(m2).default_value
+                    mats[i] = m2; m = m2
+                out.append(m)
+    return list({m.name: m for m in out}.values())
+
+
+def _alpha_socket(m):
+    nt = m.node_tree
+    a = nt.nodes.get('Alpha')
+    if a is not None and a.type == 'VALUE':
+        return a.outputs[0]
+    return _pbsdf(m).inputs['Alpha']
+
+
+def pudar(o, t, dur=0.5, ke=1.0, dari=None):
+    """Ubah transparansi objek (dan anaknya). dari=None: dari nilai sekarang."""
+    for m in _bahan_unik(o):
+        if m.surface_render_method != 'BLENDED':
+            m.surface_render_method = 'DITHERED'
+        _bayang_tembus(m)
+        s = _alpha_socket(m)
+        a0 = m.get('a0', 1.0)     # alfa asli material: ke/dari relatif terhadapnya
+        if dari is not None:
+            kf(s, 'default_value', 0, dari * a0, 'CONSTANT')
+            kf(s, 'default_value', t, dari * a0, 'SINE', 'EASE_IN_OUT')
+        else:
+            kf(s, 'default_value', t, nilai(s, 'default_value', t), 'SINE', 'EASE_IN_OUT')
+        kf(s, 'default_value', t + dur, ke * a0, 'SINE', 'EASE_IN_OUT')
+
+
+def nyala(o, t, dur=0.4, ke=3.0, dari=None, ease='SINE'):
+    """Atur kuat cahaya (Emission Strength) material objek."""
+    for m in _bahan_unik(o):
+        nt = m.node_tree
+        b = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+        s = b.inputs['Emission Strength'] if b else next(n for n in nt.nodes if n.type == 'EMISSION').inputs['Strength']
+        if b and tuple(b.inputs['Emission Color'].default_value)[:3] == (0, 0, 0):
+            b.inputs['Emission Color'].default_value = b.inputs['Base Color'].default_value
+        v0 = nilai(s, 'default_value', t) if dari is None else dari
+        if dari is not None:
+            kf(s, 'default_value', 0, dari, 'CONSTANT')
+        kf(s, 'default_value', t, v0, ease, 'EASE_IN_OUT')
+        kf(s, 'default_value', t + dur, ke, ease, 'EASE_IN_OUT')
+
+
+def nyala_bahan(m, t, dur, ke, dari=None):
+    """Seperti nyala() tetapi langsung pada satu material (mis. jendela rumah3d: g['mat_jendela'])."""
+    if isinstance(m, str):
+        m = bpy.data.materials[m]
+    s = _pbsdf(m).inputs['Emission Strength']
+    if tuple(_pbsdf(m).inputs['Emission Color'].default_value)[:3] == (0, 0, 0):
+        _pbsdf(m).inputs['Emission Color'].default_value = _pbsdf(m).inputs['Base Color'].default_value
+    if dari is not None:
+        kf(s, 'default_value', 0, dari, 'CONSTANT')
+    kf(s, 'default_value', t, nilai(s, 'default_value', t) if dari is None else dari, 'SINE', 'EASE_IN_OUT')
+    kf(s, 'default_value', t + dur, ke, 'SINE', 'EASE_IN_OUT')
+
+
+def nyala_cahaya(lampu, t, dur, ke):
+    kf(lampu.data, 'energy', t, nilai(lampu.data, 'energy', t), 'SINE', 'EASE_IN_OUT')
+    kf(lampu.data, 'energy', t + dur, ke, 'SINE', 'EASE_IN_OUT')
+
+
+def kepak(o, t0, t1, derajat=35, periode=0.08, sumbu=1):
+    """Gerak bolak-balik cepat (sayap)."""
+    base = list(nilai(o, 'rotation_euler', t0))
+    t, i = t0, 0
+    while t <= t1:
+        r = list(base); r[sumbu] += math.radians(derajat) * (1 if i % 2 else -1)
+        kf(o, 'rotation_euler', t, tuple(r), 'SINE', 'EASE_IN_OUT')
+        t += periode / 2; i += 1
+
+
+def terbang(o, t0, t1, titik, ease='LINEAR'):
+    """Ikuti daftar titik 3D merata dari t0 ke t1, menghadap arah gerak (sumbu z diputar)."""
+    n = len(titik) - 1
+    for i, p in enumerate(titik):
+        t = t0 + (t1 - t0) * i / n
+        kf(o, 'location', t, p, 'BEZIER')
+        if i < n:
+            q = titik[i + 1]
+            kf(o, 'rotation_euler', t, (0, 0, math.atan2(q[1] - p[1], q[0] - p[0])), 'BEZIER')
+
+
+# ================================================================ gaya isometrik: label, bongkar, aliran
+def _kamera_di(t):
+    """Matriks kamera & tinggi bingkai (m per tinggi layar) di jarak 1, pada waktu t."""
+    sc = bpy.context.scene
+    sc.frame_set(FILM.f(t))
+    cam = FILM.cam
+    mw = cam.matrix_world.copy()
+    W, H = FILM.res
+    besar = 2 * math.tan(math.atan(cam.data.sensor_width / 2 / cam.data.lens))
+    tinggi = besar * (H / max(W, H))
+    return mw, tinggi
+
+
+def label(anchor, teks, t, sub=None, arah='auto', naik=1, t_akhir=None, ukuran=0.025, panjang=0.09, warna='#ffffff',
+          parent=None, dekat=0.5):
+    """Label penunjuk gaya teknis: titik di benda, garis miring lalu garis datar, teks MONO kapital
+    di atasnya (+ subjudul kecil). anchor = (x,y,z) dunia atau objek. arah=1 ke kanan, -1 ke kiri;
+    naik=1 ke atas, -1 ke bawah. ukuran/panjang = pecahan tinggi layar. PANGGIL SETELAH kamera dikunci."""
+    import mathutils
+    if t_akhir is not None and t_akhir <= t + 0.5:
+        print(f"[sinema] PERINGATAN: label '{teks}' t_akhir ({t_akhir:.2f}) tidak setelah t ({t:.2f}); diperpanjang")
+        t_akhir = t + 1.5
+    if hasattr(anchor, 'matrix_world'):
+        bpy.context.scene.frame_set(FILM.f(t))
+        p = anchor.matrix_world.translation.copy()
+    else:
+        p = mathutils.Vector(anchor)
+    mw, tinggi = _kamera_di(t)
+    kanan, atas = mw.col[0].xyz.normalized(), mw.col[1].xyz.normalized()
+    C = mw.translation.copy()
+    p = C + (p - C) * dekat            # tarik label mendekati kamera: posisi di layar sama, tidak tertutup benda
+    d = (p - C).length
+    u = tinggi * d                                     # meter per tinggi layar di jarak label
+    fs = ukuran * u
+    lebar = max(_lebar_kata(MONO, teks.upper().replace(' ', 'x')), _lebar_kata(MONO, (sub or '').replace(' ', 'x')) * 0.6) * fs
+    W_, H_ = FILM.res
+    if arah == 'auto':                 # pilih sisi yang muat di layar
+        from bpy_extras.object_utils import world_to_camera_view
+        sx = world_to_camera_view(bpy.context.scene, FILM.cam, p).x
+        butuh = ((lebar + fs) / u + 0.6 * panjang) * (H_ / W_)
+        arah = 1 if (sx + butuh < 0.95 or (1 - sx) >= sx) else -1
+        ruang = (0.95 - sx) if arah > 0 else (sx - 0.05)
+        if butuh > ruang > 0.05:          # tidak muat: kecilkan huruf
+            k = ruang / butuh
+            fs *= k; lebar *= k
+    siku = p + (kanan * arah * 0.6 + atas * naik) * panjang * u
+    ujung = siku + kanan * arah * (lebar + fs * 0.4)
+    g = grup((0, 0, 0), parent=parent, nama='label')
+    mt = bahan(warna, 0.5, emisi=2.2, unik=True, nama='label')
+    tebal = 0.0016 * u
+    titik = bola(tebal * 2.4, tuple(p), bahan('#5ec8ff', 0.3, emisi=6), parent=g, nama='label_titik')
+    gs = garis([tuple(p), tuple(siku), tuple(ujung)], tebal, mt, parent=g, datar=False, nama='label_garis')
+    for o in (titik, gs):
+        o.visible_shadow = False
+    rot = mw.to_euler()
+    def _tx(isi, uk, pos, warna_):
+        o = teks3d(isi, tuple(pos), uk, bahan(warna_, 0.5, emisi=2.0, unik=True), font=MONO,
+                   rata='LEFT' if arah > 0 else 'RIGHT', parent=g)
+        o.rotation_euler = rot; o.data.align_y = 'BOTTOM'; o.visible_shadow = False
+        return o
+    x0 = siku + kanan * arah * fs * 0.2
+    t1 = _tx(teks.upper(), fs, x0 + atas * fs * 0.35, warna)
+    t2 = _tx(sub, fs * 0.6, x0 - atas * fs * 1.0, '#aab6c2') if sub else None
+    # pelat gelap tipis di belakang teks supaya terbaca di atas benda terang
+    tengah = siku + kanan * arah * (lebar / 2 + fs * 0.2) + atas * fs * (0.25 if sub else 0.8) - (mw.col[2].xyz.normalized() * fs * 0.05)
+    pl = bidang(lebar + fs * 0.8, fs * (2.6 if sub else 1.5), tuple(tengah), bahan('#0e1620', 1.0, alpha=0.55, unik=True),
+                parent=g, nama='label_pelat')
+    pl.rotation_euler = rot; pl.visible_shadow = False
+    pudar(pl, t + 0.3, 0.35, ke=1.0, dari=0.0)
+    tumbuh(titik, t, 0.3)
+    gambar(gs, t + 0.1, 0.5)
+    for o in (t1, t2):
+        if o:
+            pudar(o, t + 0.35, 0.35, ke=1.0, dari=0.0)
+    tampil(g, max(0, t - 0.01), t_akhir)
+    return g
+
+
+def bongkar(bagian, t, dur=1.0, jeda=0.08, ease='CUBIC'):
+    """Bongkar (exploded view): bagian = [(obj, (dx,dy,dz)), ...] bergeser satu per satu."""
+    for k, (o, off) in enumerate(bagian):
+        p = nilai(o, 'location', t)
+        gerak(o, t + k * jeda, dur, tuple(p[i] + off[i] for i in range(3)), ease=ease)
+
+
+def rakit(bagian, t, dur=1.0, jeda=0.08):
+    """Kebalikan bongkar: kembali ke posisi sebelum digeser."""
+    for k, (o, off) in enumerate(reversed(bagian)):
+        p = nilai(o, 'location', t)
+        gerak(o, t + k * jeda, dur, tuple(p[i] - off[i] for i in range(3)))
+
+
+def potong(objs, t, dur=1.0, sumbu='y', sisi=1, ukuran=20.0, nama='pemotong'):
+    """Tampilan potongan (cutaway): setengah benda terpangkas mulai t. objs: daftar objek mesh."""
+    ax = 'xyz'.index(sumbu)
+    pos_luar = [0, 0, 0]; pos_luar[ax] = sisi * (ukuran * 1.5)
+    pos_dalam = [0, 0, 0]; pos_dalam[ax] = sisi * ukuran / 2
+    c = kotak((ukuran, ukuran, ukuran), tuple(pos_luar), None, nama=nama, pusat_bawah=False)
+    c.hide_render = True; c.display_type = 'WIRE'
+    for o in objs:
+        if o.type == 'MESH':
+            m = o.modifiers.new('potong', 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.object = c
+            m.solver = 'EXACT' if hasattr(m, 'solver') else m.solver
+    gerak(c, t, dur, tuple(pos_dalam), dari=tuple(pos_luar))
+    return c
+
+
+def aliran(a, b, t0, t1, n=40, jari=0.2, warna='#5ec8ff', periode=1.2, panjang=0.08, tebal=0.008,
+           emisi=6.0, seed=3, parent=None, nama='aliran'):
+    """Garis-garis kecil bercahaya mengalir dari a ke b berulang (udara, air, arus)."""
+    import mathutils
+    R = random.Random(seed)
+    A, B = mathutils.Vector(a), mathutils.Vector(b)
+    arah = (B - A).normalized()
+    q = arah.to_track_quat('X', 'Z')
+    g = grup((0, 0, 0), parent=parent, nama=nama)
+    m = bahan(warna, 0.4, emisi=emisi)
+    tegak = arah.orthogonal().normalized(); tegak2 = arah.cross(tegak)
+    for i in range(n):
+        ang, rr = R.uniform(0, 6.283), jari * math.sqrt(R.random())
+        off = tegak * math.cos(ang) * rr + tegak2 * math.sin(ang) * rr
+        o = kotak((panjang * R.uniform(0.6, 1.4), tebal, tebal), (0, 0, 0), m, parent=g, nama='butir', pusat_bawah=False)
+        o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = q
+        o.visible_shadow = False
+        fase = R.uniform(0, periode)
+        ta = t0 - fase
+        kf(o, 'location', ta, tuple(A + off), 'LINEAR')
+        kf(o, 'location', ta + periode, tuple(B + off), 'LINEAR')
+        for fc in mk._fcurves(o):
+            if fc.data_path == 'location':
+                fc.modifiers.new('CYCLES')
+    tampil(g, t0, t1)
+    return g
+
+
+# ================================================================ scene Final: teks kata-demi-kata
+def _lebar_kata(font_path, kata):
+    cu = bpy.data.curves.new('_ukur', 'FONT'); cu.body = kata; cu.font = _font(font_path); cu.size = 1
+    o = bpy.data.objects.new('_ukur', cu); bpy.context.scene.collection.objects.link(o)
+    bpy.context.view_layer.update()
+    xs = [v[0] for v in o.bound_box]
+    w = max(xs) - min(xs) if kata.strip() else 0
+    bpy.data.objects.remove(o); bpy.data.curves.remove(cu)
+    return w
+
+
+def _token(kapsi):
+    """'Tahun *1854*, wabah' -> [(kata, sorot)]. Kata di antara *...* jadi miring emas."""
+    out, sorot = [], False
+    for w in kapsi.split():
+        a = w.startswith('*'); w2 = w.lstrip('*')
+        if a:
+            sorot = True
+        b = w2.rstrip('.,:;?!').endswith('*') or w2.endswith('*')
+        w3 = w2.replace('*', '')
+        out.append((w3, sorot))
+        if b:
+            sorot = False
+    return out
+
+
+def _png(path, px):
+    H, W = px.shape[:2]
+    img = bpy.data.images.new('tmp_png', W, H, alpha=True)
+    img.pixels.foreach_set(px.astype('float32').ravel())
+    img.filepath_raw = path; img.file_format = 'PNG'; img.save()
+    bpy.data.images.remove(img)
+
+
+def _vinyet(path, W, H, kuat=0.55, atas=0.78, bawah=0.0):
+    """PNG hitam beralfa: vinyet + gelap lembut di atas/bawah (ruang baca teks)."""
+    import numpy as np
+    ys, xs = np.mgrid[0:H, 0:W]
+    nx, ny = (xs / W - 0.5) * 2, (ys / H - 0.5) * 2        # ny=+1 = atas gambar
+    r = np.sqrt((nx * 0.85) ** 2 + (ny * 0.85) ** 2)
+    v = np.clip((r - 0.55) / 0.75, 0, 1) ** 1.6 * kuat
+    top = np.clip((ny - 0.05) / 0.6, 0, 1) ** 1.3 * atas
+    bot = np.clip((-ny - 0.35) / 0.65, 0, 1) ** 1.3 * bawah
+    px = np.zeros((H, W, 4)); px[..., 3] = np.maximum(np.maximum(v, top), bot)
+    _png(path, px)
+
+
+def _latar_radial(path, W, H, tengah='#2f4558', tepi='#121c25'):
+    """Latar gradasi bulat (gaya isometrik)."""
+    import numpy as np
+    ys, xs = np.mgrid[0:H, 0:W]
+    nx, ny = (xs / W - 0.5) * 2 * (W / max(W, H)), (ys / H - 0.55) * 2 * (H / max(W, H))
+    r = np.clip(np.sqrt(nx ** 2 + ny ** 2) / 1.1, 0, 1) ** 1.4
+    a = np.array(_srgb(tengah)); b = np.array(_srgb(tepi))
+    px = np.ones((H, W, 4)); px[..., :3] = a * (1 - r[..., None]) + b * r[..., None]
+    _png(path, px)
+
+
+def _srgb(h):
+    h = h.lstrip('#'); return [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+
+
+# kalibrasi: px per satuan kurva-teks berukuran 1, per font_size 1 (strip teks VSE)
+_KALIB = {'Georgia': 1.375, 'DIN Alternate': 1.383, 'Andale Mono': 1.212}
+
+
+def _k(path):
+    for k, v in _KALIB.items():
+        if k in os.path.basename(path):
+            return v
+    return 1.37
+
+
+DIN = '/System/Library/Fonts/Supplemental/DIN Alternate Bold.ttf'
+MONO = '/System/Library/Fonts/Supplemental/Andale Mono.ttf'
+
+GAYA_KAPSI = {
+    # serif kiri atas, kata kunci miring emas (diorama, makro, epik)
+    'serif-kiri-atas': dict(font=SERIF, font_sorot=SERIF_I, ukuran=0.05, rata='LEFT', y=0.115, maks=0.85,
+                            baris=3, warna=KREM, sorot=EMAS),
+    # sans tebal di bawah tengah, potongan pendek (isometrik, potongan, kartun)
+    'tebal-bawah': dict(font=DIN, font_sorot=DIN, ukuran=0.062, rata='CENTER', y=0.76, maks=0.8,
+                        baris=2, warna='#ffffff', sorot='#f2c14e', maks_kata=5, spasi=1.6),
+}
+
+
+def _teks_strip(se, nama, teks, font_path, fs, x, y, warna, f0, f1, ch, W, H, rata='LEFT', fps=30,
+                masuk=0.3, keluar=0.2, naik=True, bayang=True):
+    s = se.strips.new_effect(name=nama, type='TEXT', channel=ch, frame_start=f0, length=max(1, f1 - f0))
+    s.text = teks; s.font = _font(font_path); s.font_size = fs
+    s.anchor_x, s.anchor_y = rata, 'TOP'
+    s.blend_type = 'ALPHA_OVER'
+    if bayang:
+        s.use_shadow = True
+        for k, v in (('shadow_color', (0, 0, 0, 0.8)), ('shadow_blur', 0.5), ('shadow_offset', 0.04)):
+            if hasattr(s, k):
+                try:
+                    setattr(s, k, v)
+                except Exception:
+                    pass
+    c = hex2lin(warna) if isinstance(warna, str) else warna
+    dy = fs * 0.17 if naik else 0
+    s.color = (c[0], c[1], c[2], 0.0); s.keyframe_insert('color', index=3, frame=f0)
+    s.location = (x / W, (y - dy) / H); s.keyframe_insert('location', index=1, frame=f0)
+    fi = min(f0 + round(masuk * fps), f1)
+    s.color = (c[0], c[1], c[2], 1.0); s.keyframe_insert('color', index=3, frame=fi)
+    s.location = (x / W, y / H); s.keyframe_insert('location', index=1, frame=fi)
+    fo = f1 - round(keluar * fps)
+    if fo > fi:
+        s.keyframe_insert('color', index=3, frame=fo)
+        s.color = (c[0], c[1], c[2], 0.0); s.keyframe_insert('color', index=3, frame=f1)
+    return s
+
+
+def _kapsi(se, film, cfg, timing, gaya, ch_base=10):
+    g = GAYA_KAPSI[gaya]
+    W, H = film.res
+    potret = H > W
+    fs = round(g['ukuran'] * (W if potret else H * 1.0))
+    maks = g['maks'] * W if potret else min(g['maks'] * W, 0.55 * W)
+    maks_baris = g['baris'] if potret else 2
+    maks_kata = g.get('maks_kata', 99)
+    shots = {s['id']: s for s in cfg['shots']}
+    n = 0
+    for sd in timing['shots']:
+        tok = _token(shots[sd['id']].get('kapsi', shots[sd['id']]['narasi']))
+        if not tok:
+            continue
+        a0, ad = sd['audio_start'], max(0.5, sd['audio_dur'])
+        bobot = [len(w) + 1.5 + (4 if w[-1] in '.?!:' else 2 if w[-1] in ',;' else 0) for w, _ in tok]
+        tot = sum(bobot); waktu, acc = [], 0.0
+        for b in bobot:
+            waktu.append(a0 + ad * acc / tot - 0.05); acc += b
+        # potong jadi chunk -> baris -> kata (x relatif baris)
+        chunks, cur, line, x = [], [], 0, 0.0
+        for i, (w, sor) in enumerate(tok):
+            fp = g['font_sorot'] if sor else g['font']
+            K = _k(fp) * fs
+            lw = _lebar_kata(fp, w) * K
+            sp = (_lebar_kata(fp, 'a a') - _lebar_kata(fp, 'aa')) * K * g.get('spasi', 1.0)
+            if x > 0 and x + lw > maks:
+                line += 1; x = 0.0
+            prev_end = cur and tok[i - 1][0][-1] in '.?!,:' and len(cur) >= 2
+            frasa = sor and tok[i - 1][1] if i else False      # jangan putus di tengah frasa sorot
+            if line >= maks_baris or (len(cur) >= maks_kata and not frasa) or \
+                    (cur and tok[i - 1][0][-1] in '.?!' and len(cur) >= 4) or \
+                    (maks_kata < 99 and prev_end):
+                chunks.append(cur); cur, line, x = [], 0, 0.0
+            cur.append([i, w, sor, x, line, lw])
+            x += lw + sp
+        if cur:
+            chunks.append(cur)
+        akhir_shot = sd['start'] + sd['dur']
+        K0 = _k(g['font']) * fs
+        baris_h = K0 * 1.2
+        for ci, ck in enumerate(chunks):
+            nb = max(c[4] for c in ck) + 1
+            if g['rata'] == 'CENTER':
+                for b in range(nb):
+                    ws = [c for c in ck if c[4] == b]
+                    lebar = ws[-1][3] + ws[-1][5]
+                    for c in ws:
+                        c[3] += (W - lebar) / 2
+                y_atas = H - g['y'] * H
+            else:
+                for c in ck:
+                    c[3] += 0.075 * W
+                y_atas = H - g['y'] * H
+            t_end = waktu[chunks[ci + 1][0][0]] - 0.08 if ci + 1 < len(chunks) else akhir_shot - 0.05
+            for j, (i, w, sor, x, line, lw) in enumerate(ck):
+                f0, f1 = film.f(max(0, waktu[i])), film.f(t_end)
+                if f1 <= f0:
+                    continue
+                _teks_strip(se, f'kata{n:04d}', w, g['font_sorot'] if sor else g['font'], fs, x,
+                            y_atas - line * baris_h, g['sorot'] if sor else g['warna'], f0, f1,
+                            ch_base + j, W, H, fps=film.fps)
+                n += 1
+    return n
+
+
+def _inset(fin, dio, film, proj, ins, se, ch):
+    """Lingkaran sisipan pojok kanan atas: cuplikan diorama pada detik ins['waktu']."""
+    import numpy as np
+    W, H = film.res
+    r = dio.render
+    keep = (r.resolution_percentage, r.filepath, r.image_settings.file_format,
+            getattr(r.image_settings, 'media_type', None))
+    if hasattr(r.image_settings, 'media_type'):
+        r.image_settings.media_type = 'IMAGE'
+    r.image_settings.file_format = 'PNG'
+    r.resolution_percentage = 50
+    dio.frame_set(film.f(ins['waktu']))
+    raw = os.path.join(proj, 'inset_raw.png')
+    r.filepath = raw
+    bpy.ops.render.render(write_still=True, scene=dio.name)
+    r.resolution_percentage, r.filepath, r.image_settings.file_format = keep[:3]
+    img = bpy.data.images.load(raw)
+    w, h = img.size
+    a = np.array(img.pixels[:]).reshape(h, w, 4)
+    bpy.data.images.remove(img)
+    cx, cy = int(w * ins.get('x', 0.5)), int(h * (1 - ins.get('y', 0.5)))
+    rr = int(min(w, h) * ins.get('jari', 0.22))
+    D = int(W * 0.2)                                   # diameter di layar (px)
+    ys, xs = np.mgrid[0:D, 0:D]
+    sx = np.clip((cx - rr + xs * 2 * rr / D).astype(int), 0, w - 1)
+    sy = np.clip((cy - rr + ys * 2 * rr / D).astype(int), 0, h - 1)
+    out = a[sy, sx].copy()
+    d = np.sqrt((xs - D / 2) ** 2 + (ys - D / 2) ** 2)
+    out[..., 3] = np.where(d < D / 2 - 3, 1.0, 0.0) * (out[..., 3] * 0 + 1)
+    ring = (d >= D / 2 - 4) & (d < D / 2)
+    out[ring] = (0.85, 0.88, 0.9, 1.0)
+    full = np.zeros((H, W, 4))
+    x0, y0 = int(W * 0.93) - D, int(H * 0.035)          # dari atas
+    full[H - y0 - D:H - y0, x0:x0 + D] = out
+    path = os.path.join(proj, 'inset.png')
+    _png(path, full)
+    os.remove(raw)
+    t0 = film.shot(ins['dari']).t0 if 'dari' in ins else 0
+    t1 = film.shot(ins['sampai']).t1 if ins.get('sampai') else film.total
+    st = se.strips.new_image('inset', path, ch, film.f(t0))
+    st.frame_final_duration = film.f(t1) - film.f(t0)
+    st.blend_type = 'ALPHA_OVER'
+    if ins.get('label'):
+        fs = round(W * 0.022)
+        y = H - (y0 + D + W * 0.015)
+        for k, baris in enumerate(ins['label'].upper().split('|')):
+            _teks_strip(se, f'inset_lbl{k}', baris, MONO, fs, x0 + D / 2, y - k * fs * 1.25, '#d8dde3',
+                        film.f(t0), film.f(t1), ch + 1 + k, W, H, rata='CENTER', fps=film.fps, naik=False)
+
+
+def _hud(se, film, cfg, timing, ch=40):
+    """Teks petunjuk atas-kiri per shot: 'hud': 'MESIN JET › DIBONGKAR', 'zoom': '×16'."""
+    W, H = film.res
+    shots = {s['id']: s for s in cfg['shots']}
+    fs = round(W * 0.026); fz = round(W * 0.065)
+    x, y = 0.07 * W, H - 0.035 * H
+    runs = []                                      # gabungkan shot berurutan yang hud/zoom-nya sama
+    for sd in timing['shots']:
+        c = shots[sd['id']]
+        key = (c.get('hud'), c.get('zoom'))
+        t0, t1 = sd['start'], sd['start'] + sd['dur']
+        if runs and runs[-1][0] == key:
+            runs[-1][2] = t1
+        else:
+            runs.append([key, t0, t1])
+    for k, ((hud, zoom), t0, t1) in enumerate(runs):
+        f0, f1 = film.f(t0), film.f(t1)
+        if hud:
+            bag = [b.strip() for b in hud.upper().split('›')]
+            xx = x
+            for j, b in enumerate(bag):
+                teks = b + ('  ›  ' if j < len(bag) - 1 else '')
+                _teks_strip(se, f'hud{k}_{j}', teks, MONO, fs, xx, y, '#f2c14e' if j == len(bag) - 1 else '#c9d1d9',
+                            f0, f1, ch + j, W, H, fps=film.fps, naik=False, bayang=False)
+                xx += _lebar_kata(MONO, teks.replace(' ', 'x')) * _k(MONO) * fs
+        if zoom:
+            _teks_strip(se, f'zoom{k}', zoom, DIN, fz, x, y - fs * 2.0, '#ffffff', f0, f1, ch + 5, W, H,
+                        fps=film.fps, naik=False, bayang=False)
+            zw = _lebar_kata(DIN, zoom) * _k(DIN) * fz
+            _teks_strip(se, f'zoomlbl{k}', 'ZOOM', MONO, round(fs * 0.8), x + zw + fs * 0.6, y - fs * 2.0 - fz * 0.55,
+                        '#9aa7b3', f0, f1, ch + 6, W, H, fps=film.fps, naik=False, bayang=False)
+
+
+def final(film, cfg, timing, proj):
+    """Bangun scene 'Final': rekaman diorama (+ latar) + vinyet + HUD + teks narasi kata demi kata.
+    Narasi diambil dari field 'kapsi' tiap shot (atau 'narasi'); *kata* = kata kunci berwarna."""
+    dio = bpy.context.scene
+    fin = bpy.data.scenes.new('Final')
+    W, H = film.res
+    iso = cfg.get('gaya') == 'isometrik'
+    fin.render.resolution_x, fin.render.resolution_y = W, H
+    fin.render.fps = film.fps
+    fin.frame_start, fin.frame_end = dio.frame_start, dio.frame_end
+    fin.view_settings.view_transform = 'Standard'
+    se = fin.sequence_editor_create()
+    ch = 1
+    if iso:
+        lp = os.path.join(proj, 'latar.png')
+        _latar_radial(lp, W, H, *cfg.get('latar', ('#2f4558', '#121c25')))
+        lb = se.strips.new_image('latar', lp, ch, 1); lb.frame_final_duration = dio.frame_end
+        ch += 1
+    st = se.strips.new_scene('diorama', dio, ch, 1)
+    st.frame_final_duration = dio.frame_end
+    st.blend_type = 'ALPHA_OVER'
+    ch += 1
+    vpath = os.path.join(proj, 'vinyet.png')
+    _vinyet(vpath, W, H, *((0.45, 0.25, 0.7) if iso else ()))
+    vi = se.strips.new_image('vinyet', vpath, ch, 1)
+    vi.frame_final_duration = dio.frame_end
+    vi.blend_type = 'ALPHA_OVER'
+    if cfg.get('inset'):
+        _inset(fin, dio, film, proj, cfg['inset'], se, 5)
+    _hud(se, film, cfg, timing)
+    n = _kapsi(se, film, cfg, timing, cfg.get('gaya_kapsi', 'tebal-bawah' if iso else 'serif-kiri-atas'))
+    try:
+        for wm in bpy.data.window_managers:
+            for win in wm.windows:
+                win.scene = fin
+    except Exception:
+        pass
+    print(f'[sinema] scene Final: {n} kata teks')
+    return fin

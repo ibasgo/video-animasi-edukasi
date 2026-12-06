@@ -1,0 +1,69 @@
+{
+  "judul": "Kok masker N95 bisa menyaring virus?",
+  "slug": "masker-n95-isometrik",
+  "gaya": "isometrik",
+  "palet": "malam",
+  "fps": 30,
+  "resolusi": [
+    1080,
+    1920
+  ],
+  "suara": {
+    "mesin": "edge",
+    "edge_voice": "id-ID-GadisNeural"
+  },
+  "jeda_awal": 0.35,
+  "jeda_akhir": 0.5,
+  "inset": {
+    "waktu": 3.0,
+    "label": "masker|utuh",
+    "dari": "s02",
+    "x": 0.5,
+    "y": 0.5,
+    "jari": 0.42
+  },
+  "shots": [
+    {
+      "id": "s01",
+      "narasi": "Masker N95 bisa menyaring 95 persen partikel super kecil. Padahal kelihatannya cuma kain tipis.",
+      "ucapan": "Masker N sembilan lima bisa menyaring sembilan puluh lima persen partikel super kecil. Padahal kelihatannya cuma kain tipis.",
+      "kapsi": "Masker N95 bisa menyaring *95 persen* partikel super kecil. Padahal kelihatannya cuma *kain tipis.*",
+      "hud": "Masker N95 › utuh",
+      "zoom": "×1"
+    },
+    {
+      "id": "s02",
+      "narasi": "Rahasianya ada di dalam. Masker ini tersusun dari beberapa lapisan.",
+      "kapsi": "Rahasianya ada *di dalam.* Masker ini tersusun dari beberapa *lapisan.*",
+      "hud": "Masker N95 › dibongkar",
+      "zoom": "×3"
+    },
+    {
+      "id": "s03",
+      "narasi": "Lapisan tengahnya berupa serat-serat halus yang saling silang, dan bermuatan listrik statis.",
+      "kapsi": "Lapisan tengahnya berupa *serat-serat halus* yang saling silang, dan bermuatan *listrik statis.*",
+      "hud": "Lapisan filter › serat",
+      "zoom": "×200"
+    },
+    {
+      "id": "s04",
+      "narasi": "Partikel besar menabrak serat. Partikel kecil berbelok, lalu menempel karena tertarik muatan listrik.",
+      "kapsi": "Partikel besar *menabrak* serat. Partikel kecil berbelok, lalu *menempel* karena tertarik muatan listrik.",
+      "hud": "Lapisan filter › saat bernapas",
+      "zoom": "×200"
+    },
+    {
+      "id": "s05",
+      "narasi": "Jadi bukan lubangnya yang kecil, tapi seratnya yang menjebak partikel.",
+      "kapsi": "Jadi bukan lubangnya yang kecil, tapi *seratnya* yang *menjebak* partikel.",
+      "hud": "Masker N95 › utuh",
+      "zoom": "×1",
+      "durasi_min": 5.0
+    }
+  ],
+  "suara_gemini": {
+    "mesin": "gemini",
+    "gemini_voice": "Kore",
+    "gemini_gaya": "Bacakan dalam bahasa Indonesia dengan nada ramah, jelas, dan penuh rasa ingin tahu, seperti narator video sains untuk anak muda"
+  }
+}
