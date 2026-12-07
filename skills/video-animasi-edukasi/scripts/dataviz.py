@@ -142,9 +142,17 @@ def setup_cahaya():
     lo.rotation_euler = (math.radians(12), math.radians(-9), math.radians(-30))
 
 
+# Zona aman Reels/Shorts: kapsi duduk di 21-34 % dari bawah (1/5 bawah tertutup UI aplikasi). Adegan ditata seolah
+# konten mengisi 20-100 % tinggi bingkai; kamera() memetakannya ke 35-98,5 %: bingkai x SKALA_AMAN, pusat turun
+# GESER_AMAN x tinggi bingkai asal.
+SKALA_AMAN, GESER_AMAN = 1.25, 0.106
+
+
 def kamera(t, cx, cy, tinggi, lens=50, f=64):
     """Kamera 2D di atas kertas: pusat (cx, cy), tinggi = jarak ke kertas. Tinggi bingkai yang terlihat
     = tinggi * 36 / lens (potret). f=64: seluruh kertas tajam (DOF hanya untuk kamera_rendah)."""
+    cy -= GESER_AMAN * tinggi * 36 / lens
+    tinggi *= SKALA_AMAN
     _kunci(t, (cx, cy, tinggi), (0.0, 0.0, 0.0), (cx, cy, 0.0), lens, f)
 
 

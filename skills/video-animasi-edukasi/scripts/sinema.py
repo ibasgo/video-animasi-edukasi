@@ -1417,9 +1417,9 @@ GAYA_KAPSI = {
     # kotak '#faf7f2' (VSE mengubahnya ke linear) terender = warna kertas #f3eee3: pita menyatu dengan kertas.
     # bar keterangan berkas (dossier): pil tinta navy, teks warna kertas, kata kunci kuning sorot. Warna VSE diubah ke
     # linear, jadi nilai di sini sudah dinaikkan agar terender navy #1d2747 / kertas #f3e9d2 / kuning #f2c230.
-    'dossier': dict(font=DIN, font_sorot=DIN, ukuran=0.048, rata='CENTER', y=0.835, maks=0.8, baris=2,
+    'dossier': dict(font=DIN, font_sorot=DIN, ukuran=0.048, rata='CENTER', y=0.665, maks=0.8, baris=2,
                     warna='#faf5eb', sorot='#f9e378', kotak='#5e6e8f', bayang=False, maks_kata=6, spasi=1.3),
-    'dataviz': dict(font=SERIF, font_sorot=SERIF_I, ukuran=0.044, rata='LEFT', y=0.8, maks=0.8, baris=2,
+    'dataviz': dict(font=SERIF, font_sorot=SERIF_I, ukuran=0.044, rata='LEFT', y=0.665, maks=0.8, baris=2,
                     warna='#2b2723', sorot='#a8283a', kotak='#faf7f2', bayang=False, maks_kata=8, spasi=1.2,
                     kiri=0.08),
     # teks tebal putih kiri atas, kata kunci kuning (kamera termal)

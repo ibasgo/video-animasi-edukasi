@@ -44,6 +44,10 @@ JAS = '#6b7f9e'
 PIPI = '#f08f86'
 
 Z_PETA, Z_CETAK, Z_KARTU, Z_ATAS, Z_CAP = 0.0004, 0.0012, 0.004, 0.009, 0.03
+# Zona aman Reels/Shorts: 1/5 bawah layar tertutup nama akun, caption, dan tombol aplikasi, jadi kapsi duduk di
+# 21-34 % dari bawah. Adegan tetap ditata seolah kapsi di bawah (konten antara -0,62 dan 0,92 dari pusat kamera);
+# kamera() memetakan rentang itu ke 35-98,5 % tinggi layar: zoom x SKALA_AMAN, pusat turun GESER_AMAN / zoom.
+SKALA_AMAN, GESER_AMAN = 0.79, 0.257
 TINGGI_KAMERA = 6.0
 BINGKAI = (1.08, 1.92)
 
@@ -287,6 +291,7 @@ def kamera(t, cx, cy, zoom=1.0, potong=False, ease='CUBIC', arah='EASE_IN_OUT'):
     """Kamera 2D ortografis: pusat (cx, cy), zoom 1 = bingkai 1,08 x 1,92 m. potong=True: lompat tepat di t
     (pakai bersama sapu() agar tertutup)."""
     cam = sn.FILM.cam
+    cy, zoom = cy - GESER_AMAN / zoom, zoom * SKALA_AMAN
     if potong:
         p, s = _nilai_rig(t - 1.0 / sn.FILM.fps)
         mk.kf(RIG, 'location', t - 1.0 / sn.FILM.fps, tuple(p), 'CONSTANT')
@@ -453,10 +458,10 @@ def angka(isi, pos, t, ukuran=0.6, dasar=KUNING, titik=MERAH, rapat=(0.15, 0.75)
 def hud(pos, kasus, bab, t=None):
     """Nomor berkas + chip bab (pojok kiri atas halaman)."""
     g = sn.grup((pos[0], pos[1], Z_CETAK), nama='hud')
-    teks(kasus, (0, 0), 0.032, TINTA, sn.MONO, z=0, parent=g)
-    w = lebar_teks(bab, 0.03, sn.DIN) + 0.036
-    sn.kotak((w, 0.05, 0.0003), (w / 2, -0.058, 0), M(TINTA), parent=g, pusat_bawah=False).visible_shadow = False
-    teks(bab, (0.018, -0.058), 0.03, KERTAS_TERANG, sn.DIN, z=0.0004, parent=g)
+    teks(kasus, (0, 0), 0.036, TINTA, sn.MONO, z=0, parent=g)
+    w = lebar_teks(bab, 0.034, sn.DIN) + 0.04
+    sn.kotak((w, 0.056, 0.0003), (w / 2, -0.064, 0), M(TINTA), parent=g, pusat_bawah=False).visible_shadow = False
+    teks(bab, (0.02, -0.064), 0.034, KERTAS_TERANG, sn.DIN, z=0.0004, parent=g)
     if t is not None:
         muncul(g, t, 0.3, bunyi='ketik', kuat=0.5)
     return g

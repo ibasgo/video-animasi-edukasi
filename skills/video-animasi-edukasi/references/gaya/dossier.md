@@ -38,9 +38,13 @@ Idenya diilhami gaya "halftone-dossier" dari lemo-opuscar (CC BY-NC). Teks dan k
   kobalt atau merah. Ukuran judul 0,07–0,1 m. Angka raksasa (`angka`) berisi halftone kuning-merah.
 - Label, nomor berkas, dan tahun memakai mono (`sn.MONO`) 0,026–0,032 m. Chip bab dan cap memakai DIN.
 - Tulisan tangan (`TANGAN`) hanya untuk coretan pengganti, misalnya nama samaran di atas bar sensor.
-- Kapsi narasi: kotak navy, teks krem, kata kunci kuning, di bawah (y = 0,835 dari atas), maksimal 6 kata per
-  potongan. Waktu tiap kata diselaraskan dengan kata yang diucapkan.
-- Area aman: konten di y −0,6 sampai 0,92 dari pusat kamera. Di bawahnya ruang kapsi, dan di kanan atas logo.
+- Kapsi narasi: kotak navy, teks krem, kata kunci kuning, maksimal 6 kata per potongan. Waktu tiap kata diselaraskan
+  dengan kata yang diucapkan. Kapsi duduk di 21–34 % dari bawah layar, karena seperlima bawah tertutup nama akun,
+  caption, dan tombol Reels/Shorts.
+- Area tata letak: konten ditata di y −0,6 sampai 0,92 dari pusat kamera (seolah kapsi di bawah). `kamera()`
+  otomatis memetakan rentang itu ke 35–98,5 % tinggi layar (`SKALA_AMAN`, `GESER_AMAN`). Logo ada di kanan atas.
+- Bagian kedua halaman diletakkan ≥ 2,45 m di bawah bagian pertama, karena bingkai yang di-zoom-out melihat lebih
+  jauh ke bawah.
 
 ## 5. Kualitas gerak
 - Masuk dengan lontaran (BACK): `muncul` dari skala 0, `naik` dari bawah untuk kartu dan tokoh. Tidak ada yang
@@ -54,12 +58,12 @@ Idenya diilhami gaya "halftone-dossier" dari lemo-opuscar (CC BY-NC). Teks dan k
 | Gerak | Makna | Bisa untuk |
 |---|---|---|
 | Dorong pelan (`melayang`, zoom 1 → 1,04) | kamera selalu hidup | setiap halaman |
-| Turun satu bingkai (y −1,9) | bagian kedua dari halaman yang sama | daftar, riwayat, akibat |
+| Turun satu bingkai (y −2,45) | bagian kedua dari halaman yang sama | daftar, riwayat, akibat |
 | Hentak masuk (EXPO, zoom 2,6) | "lihat ini" sebelum pindah skala | tangan, label, bukti |
 | Potong + sapu titik | ganti bab | antarshot |
 
-- Halaman berjajar 1,6 m di sumbu x. Bagian kedua halaman diletakkan 1,9 m di bawahnya supaya tidak bocor ke bingkai
-  pertama.
+- Halaman berjajar 1,6 m di sumbu x. Bagian kedua halaman diletakkan 2,45 m di bawahnya supaya tidak bocor ke
+  bingkai pertama.
 - Transisi antarbab selalu `sapu` (layar tertutup titik) bersamaan dengan `kamera(..., potong=True)` di waktu yang
   sama. Jangan menggeser kamera melintasi halaman lain.
 
@@ -84,7 +88,7 @@ Idenya diilhami gaya "halftone-dossier" dari lemo-opuscar (CC BY-NC). Teks dan k
 ## 9. Jebakan medium
 - Bidang pada z yang sama akan berkedip. Pakai konstanta `Z_*` dan offset di dalam grup (0,5 mm per lapis).
 - Benda yang terangkat tinggi (cap) meninggalkan bayangan "hantu", jadi cap tidak memberi bayangan.
-- Bagian bawah halaman yang terlalu dekat (< 1,9 m) ikut terlihat di bawah kapsi pada bingkai pertama.
+- Bagian bawah halaman yang terlalu dekat (< 2,45 m) ikut terlihat di bawah kapsi pada bingkai pertama.
 - Titik halftone yang terlalu rapat menjadi moire. Jaga jarak titik minimal 14 mm (12 mm untuk benda kecil).
 - Garis 2 titik (`sn.garis`) di dalam kartu bisa hilang. Untuk batang pendek pakai `bentuk(kotak_bulat(...))`.
 - Kata di `film.shot().word()` dicocokkan dengan teks ucapan (angka yang dieja), bukan kapsi.

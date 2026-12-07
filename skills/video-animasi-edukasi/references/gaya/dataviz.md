@@ -62,6 +62,10 @@ Bukan dasbor (satu ide sekali waktu), bukan presentasi dengan grafik, dan tidak 
   (`coret='ombak'/'hati'/'bintang'`). Garis penunjuk bergoyang dan berakhir dengan lingkaran **terbuka**.
 - Waktu baca: keterangan ≥ max(1,8 dtk, ucapan + 0,6). Catatan bertahan sampai akhir (ia menjadi "ingatan" di kertas).
 
+- **Zona aman Reels/Shorts**: kapsi duduk di 21–34 % dari bawah layar. Adegan tetap ditata seolah konten mengisi
+  20–100 % bingkai. `dv.kamera()` memperbesar bingkai ×1,25 dan menurunkan pusatnya, sehingga konten jatuh di
+  35–98,5 % layar (`SKALA_AMAN`, `GESER_AMAN`). `kamera_rendah` tidak dipetakan.
+
 ## 5. Kualitas gerak
 
 - **Ritme data adalah ritme video.** Garis tiba di setiap tahun tepat pada waktunya (`deret(data, waktu, ...)`).
