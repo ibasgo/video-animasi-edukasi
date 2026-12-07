@@ -487,7 +487,7 @@ def mulus_kamera(dorong=0.06):
     import mathutils
     cam, fok = FILM.cam, FILM.fokus
     # dataviz: AUTO_CLAMPED (tanpa lewat batas): kamera presisi di atas kertas, tidak menembus kertas saat menukik
-    tipe = 'AUTO_CLAMPED' if FILM.cfg.get('gaya') == 'dataviz' else 'AUTO'
+    tipe = 'AUTO_CLAMPED' if (FILM.cfg.get('gaya') == 'dataviz' or FILM.cfg.get('kamera_klem')) else 'AUTO'
     if FILM.cfg.get('gaya') == 'dataviz':
         dorong = min(dorong, 0.015)     # bingkai grafik dihitung presisi: dorongan kecil saja
     for ob in (cam, fok):
@@ -1913,7 +1913,7 @@ def final(film, cfg, timing, proj):
         st.frame_final_duration = dio.frame_end
         st.blend_type = 'ALPHA_OVER'
         ch += 1
-    if not halaman and cfg.get('gaya') not in ('dataviz', 'dossier'):
+    if not halaman and cfg.get('gaya') not in ('dataviz', 'dossier') and cfg.get('vinyet', True):
         vpath = os.path.join(proj, 'vinyet.png')
         _vinyet(vpath, W, H, *((0.45, 0.25, 0.7) if iso else ()))
         vi = se.strips.new_image('vinyet', vpath, ch, 1)

@@ -464,6 +464,14 @@ def susun_narasi(proj, adir, cfg, suara, mesin, ulang, gen, audio_tmp, proyek_tm
                 cache[sid] = dict(key=key, words=words)
                 terbitkan[temp_wav] = wav
                 wav = temp_wav
+            tempo = float(cfg.get('tempo_suara', 1.0))   # percepat/perlambat audio jadi tanpa sintesis ulang
+            if abs(tempo - 1.0) > 1e-3:
+                wt = os.path.join(audio_tmp, f'{sid}_x{tempo:g}.wav')
+                sh(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-af', f'atempo={tempo}', '-ac', '1',
+                    '-ar', str(SR), '-sample_fmt', 's16', wt])
+                words = [dict(w, start=w['start'] / tempo, dur=w['dur'] / tempo) for w in words]
+                adur = durasi_pcm(wt)
+                wav = wt
             wav_shots[sid] = wav
         ja = s.get('jeda_awal', jeda_awal)
         jk = s.get('jeda_akhir', jeda_akhir)

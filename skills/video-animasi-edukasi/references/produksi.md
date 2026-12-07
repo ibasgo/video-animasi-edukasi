@@ -34,6 +34,7 @@ Contoh yang dapat dibaca langsung oleh Python:
 - `durasi_min` mempertahankan waktu layar bila audio singkat. Jeda awal/akhir juga bisa dipasang per shot.
 - `palet`, `warna`, dan `font` menimpa pilihan tampilan yang sesuai gaya. Gunakan font bawaan atau simpan font berlisensi bersama proyek. Uji karakter seperti simbol matematika karena font subset dapat kehilangan glif.
 - `kualitas` menerima `draf`, `cepat`, `penuh`, atau `ultra`. `cepat` adalah kualitas bawaan.
+- Gaya 3D (`sinema`): `kamera_klem: true` memakai handle AUTO_CLAMPED agar kamera tidak melampaui kunci (menembus meja atau kertas) saat gerak cepat. `vinyet: false` mematikan vinyet gelap, cocok dengan `gaya_kapsi: "dataviz"` untuk tampilan kertas terang.
 
 ## Suara, musik, dan merek
 
@@ -49,6 +50,8 @@ Simpan kunci melalui mekanisme lingkungan atau berkas lokal yang diabaikan Git. 
 ```sh
 WSS_PROXY="${WSS_PROXY:-${HTTPS_PROXY:-${https_proxy:-}}}" python3 "$SK/scripts/tts.py" "$PROYEK"
 ```
+
+`tempo_suara` (mis. `1.15`) mempercepat atau memperlambat audio yang sudah jadi beserta waktu katanya, tanpa sintesis ulang. Pakai ini bila suara terlalu lambat, terutama Gemini, agar kuota atau kredit tidak terpakai lagi.
 
 `--ulang` membuat semua shot disintesis ulang. Untuk suara pengguna, pastikan `audio/narasi.wav` sesuai dengan `timing.json`, termasuk waktu setiap shot dan kata yang dipakai untuk gerak atau kapsi. Atur ulang cue suara saat berganti pengisi suara.
 
