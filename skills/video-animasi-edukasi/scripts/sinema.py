@@ -128,7 +128,25 @@ def setup(film, latar='#120d0a', terang_latar=1.0, sampel=None):
         _setup_komik(sc, cd, w, film)
     if film.cfg.get('gaya') == 'termal':
         _setup_termal(sc, cd, w, film)
+    if film.cfg.get('gaya') == 'dataviz':
+        _setup_dataviz(sc, cd, w, film)
     return film
+
+
+def _setup_dataviz(sc, cd, w, film):
+    """Kertas di meja, kamera 2D dari atas: DOF tipis (kertas tetap tajam), cahaya lembut, latar krem gelap."""
+    import dataviz as dv
+    cd.dof.use_dof = False          # kertas dan pensil tajam (DOF makro membuat pensil jadi noda)
+    cd.clip_start, cd.clip_end = 0.005, 20
+    cd.shift_y = 0.0
+    try:
+        w.node_tree.nodes['Background'].inputs[0].default_value = hex2lin('#e9dfcc')
+        w.node_tree.nodes['Background'].inputs[1].default_value = 0.35
+    except Exception:
+        pass
+    for o in [o for o in bpy.data.objects if o.type == 'LIGHT']:
+        bpy.data.objects.remove(o)
+    dv.setup_cahaya()
 
 
 # ================================================================ gaya kamera termal
@@ -1355,6 +1373,10 @@ GAYA_KAPSI = {
     'kotak-komik': dict(font=DIN, font_sorot=DIN, ukuran=0.046, rata='LEFT', y=0.07, maks=0.72, baris=3,
                         warna='#141414', sorot='#c8321e', kotak='#f2d16b', bayang=False, maks_kata=9, spasi=2.0,
                         kapital=True, kiri=0.09),
+    # keterangan gambar (dataviz): serif tinta di pita kertas, kata kunci merah pensil, di bawah plot
+    'dataviz': dict(font=SERIF, font_sorot=SERIF_I, ukuran=0.044, rata='LEFT', y=0.8, maks=0.8, baris=2,
+                    warna='#2b2620', sorot='#b0321f', kotak='#f3ecdf', bayang=False, maks_kata=8, spasi=1.2,
+                    kiri=0.08),
     # teks tebal putih kiri atas, kata kunci kuning (kamera termal)
     'termal': dict(font=DIN, font_sorot=DIN, ukuran=0.05, rata='LEFT', y=0.105, maks=0.8, baris=2,
                    warna='#ffffff', sorot='#ffd84a', maks_kata=6, spasi=1.4, kiri=0.11),
@@ -1731,7 +1753,7 @@ def _merek(fin, se, film, cfg, ch):
     import json as _json
     mk_ = _json.load(open(mj))
     W, H = film.res
-    terang = cfg.get('gaya') == 'komik' and cfg.get('halaman', True)          # kertas krem: logo pekat
+    terang = (cfg.get('gaya') == 'komik' and cfg.get('halaman', True)) or cfg.get('gaya') == 'dataviz'   # krem: logo pekat
     lp = os.path.join(MEREK_DIR, mk_['logo'] if terang else mk_.get('logo_terang', mk_['logo']))
     if not os.path.exists(lp):
         print('[sinema] PERINGATAN: logo tidak ditemukan:', lp); return
@@ -1811,7 +1833,7 @@ def final(film, cfg, timing, proj):
     komik = cfg.get('gaya') == 'komik'
     halaman = komik and cfg.get('halaman', True)
     nk = mulus_kamera() if cfg.get('kamera_mulus', True) else 0
-    nh = hidupkan(cfg.get('kuat_hidup', 1.0)) if cfg.get('hidup', cfg.get('gaya') != 'sinema') else 0
+    nh = hidupkan(cfg.get('kuat_hidup', 1.0)) if cfg.get('hidup', cfg.get('gaya') not in ('sinema', 'dataviz')) else 0
     print(f'[sinema] kamera mulus ({nk} segmen diam didorong), {nh} benda diberi gerak hidup')
     if komik:
         _stabilkan_komik(dio)
@@ -1824,7 +1846,7 @@ def final(film, cfg, timing, proj):
         st.frame_final_duration = dio.frame_end
         st.blend_type = 'ALPHA_OVER'
         ch += 1
-    if not halaman:
+    if not halaman and cfg.get('gaya') != 'dataviz':
         vpath = os.path.join(proj, 'vinyet.png')
         _vinyet(vpath, W, H, *((0.45, 0.25, 0.7) if iso else ()))
         vi = se.strips.new_image('vinyet', vpath, ch, 1)
@@ -1842,7 +1864,8 @@ def final(film, cfg, timing, proj):
     if termal:
         _hud_termal(se, film, cfg, timing, proj, 50)
     bawaan = ('kotak-noir-halaman' if halaman else 'kotak-komik') if komik else \
-        ('termal' if termal else ('tebal-bawah' if iso else 'serif-kiri-atas'))
+        ('termal' if termal else ('tebal-bawah' if iso else
+                                  ('dataviz' if cfg.get('gaya') == 'dataviz' else 'serif-kiri-atas')))
     n = _kapsi(se, film, cfg, timing, cfg.get('gaya_kapsi', bawaan), ch_base=max(20, ch + 7) if komik else 10)
     _merek(fin, se, film, cfg, max(ch_kapsi_maks(se) + 1, 60))
     try:

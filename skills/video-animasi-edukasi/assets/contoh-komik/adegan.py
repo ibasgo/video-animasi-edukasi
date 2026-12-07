@@ -139,7 +139,7 @@ for k in range(3):
     sn.bola(0.14, (X + 0.1 + k * 0.15, R.uniform(-0.08, 0.08), 0.24), PUTIH)
 for k in range(4):
     sn.bola(0.06, (X + 0.05 + k * 0.12, -0.15, 0.3), ORANYE, skala=(1.6, 0.8, 0.6))
-tangan = sn.grup((X - 0.55, -0.1, 0.85), rot=(0, rad(25), 0), nama='tangan')
+tangan = sn.grup((X - 0.55, -0.1, 0.85), rot=(0, 25, 0), nama='tangan')
 sn.kotak((0.42, 0.14, 0.36), (0, 0, 0), PUTIH, parent=tangan, pusat_bawah=False, bevel=0.03)
 for k in range(4):
     sn.silinder(0.04, 0.24, (-0.15 + k * 0.1, 0, 0.17), PUTIH, n=16, parent=tangan)

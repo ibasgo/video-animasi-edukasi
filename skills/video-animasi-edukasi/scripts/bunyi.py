@@ -122,6 +122,11 @@ def sintesis(jenis, nada=0):
         return _norm(y, 0.16)
     if jenis == 'boom':            # dentuman besar (penutup, pengungkapan)
         return _norm(sintesis('impact', nada - 5) + 0.6 * _saring(sintesis('impact', nada - 12), None, 300), 0.8)
+    if jenis == 'plonk':           # sonifikasi data: sinus + FM pendek (kayu); nada = nilai data
+        d = 0.42; t = _t(d); n = len(t); f = 523.25 * k
+        ind = 1.2 * np.exp(-t * 18)
+        y = np.sin(2 * np.pi * f * t + ind * np.sin(2 * np.pi * f * 2 * t))
+        return _norm(y * _env(n, 0.003, 0.4, 5.0), 0.3)
     if jenis == 'gores':           # pena/kapur menggores (garis tergambar): derau tinggi berdenyut tak teratur
         d = 0.7; t = _t(d); n = len(t)
         y = _saring(_RNG.standard_normal(n), 1800 * k, 6500 * k)
@@ -170,11 +175,11 @@ def suasana(nama, n):
     return out
 
 
-SUASANA_GAYA = {'komik': 'hujan+detak', 'termal': 'mesin', 'isometrik': 'ruang', 'sinema': 'ruang'}
+SUASANA_GAYA = {'dataviz': 'ruang', 'komik': 'hujan+detak', 'termal': 'mesin', 'isometrik': 'ruang', 'sinema': 'ruang'}
 
 
 # prioritas (tinggi menang) dan jarak minimum ke efek lain (detik)
-PRIORITAS = {'manual': 9, 'gores': 2, 'boom': 7, 'impact': 6, 'riser': 6, 'stinger': 5, 'whoosh': 4, 'ding': 4,
+PRIORITAS = {'manual': 9, 'gores': 2, 'plonk': 3, 'boom': 7, 'impact': 6, 'riser': 6, 'stinger': 5, 'whoosh': 4, 'ding': 4,
              'desis': 2, 'tik': 2, 'pop': 1}
 GESER = {'riser': -1.6, 'whoosh': -0.25, 'desis': -0.45}   # puncak bunyi jatuh tepat di kejadian
 
@@ -230,7 +235,10 @@ def susun(kej, durasi, gain=1.0):
     """Render daftar kejadian ke satu trek mono."""
     y = np.zeros(int((durasi + 2) * SR))
     for i, (t, j, kuat, _) in enumerate(kej):
-        s = sintesis(j, nada=[0, 2, -2, 3, -3][i % 5] if j in ('pop', 'tik', 'stinger', 'ding') else 0)
+        if '@' in j:                       # 'plonk@7' = jenis dengan nada tetap (semiton), mis. sonifikasi
+            j, nd = j.split('@'); s = sintesis(j, nada=float(nd))
+        else:
+            s = sintesis(j, nada=[0, 2, -2, 3, -3][i % 5] if j in ('pop', 'tik', 'stinger', 'ding') else 0)
         a = int(max(0, t + GESER.get(j, 0)) * SR)
         b = min(len(y), a + len(s))
         y[a:b] += s[:b - a] * kuat * gain

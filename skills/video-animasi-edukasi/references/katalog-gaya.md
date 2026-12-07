@@ -36,6 +36,12 @@ Render = perkiraan untuk 100 detik, 1080×1920, Mac M4, mode cepat.
 | `kamera-termal` | warna palet besi (ungu→oranye→kuning), skala suhu di kiri, titik bidik dengan angka °C, derau sensor | panas/suhu, bangunan, tubuh, skrining | **siap** (`"gaya": "termal"`, spesifikasi `references/gaya/termal.md`) | 15–20 mnt |
 | `trail-cam` | hitam-putih kehijauan inframerah, teks mono, cap waktu CAM 04 di bawah, gerakan hewan | satwa liar, malam hari | **belum** (perlu model hewan, sulit) | 30 mnt |
 
+## Gaya data
+
+| Nama | Ciri | Cocok untuk | Status | Render |
+|---|---|---|---|---|
+| `dataviz` (grafik bercerita) | grafik data nyata digambar pensil merah-biru 3D di kertas krem, catatan tulisan tangan, titik bernada | tren kesehatan, statistik, capaian program | **siap** (`"gaya": "dataviz"`, spesifikasi `references/gaya/dataviz.md`, contoh `assets/contoh-dataviz/`) | ±10–15 mnt (perkiraan) |
+
 ## Gaya 2D (Blender, `motionkit.py`, render sangat cepat 5–15 mnt)
 
 | Nama | Ciri | Cocok untuk | Status |

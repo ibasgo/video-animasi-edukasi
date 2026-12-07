@@ -74,7 +74,7 @@ Field `narasi` tetap dipakai untuk subtitle.
 
 ### 3. Rancangan (`rancangan.md`) — wajib sebelum adegan
 Baca `references/sutradara.md` dan spesifikasi gaya `references/gaya/<gaya>.md` (komik-noir, termal, isometrik,
-sinema, datar). Tulis `rancangan.md` pendek di folder proyek:
+sinema, dataviz, datar). Tulis `rancangan.md` pendek di folder proyek:
 - tiga struktur calon dan pilihannya;
 - satu jurus khas di puncak;
 - daftar shot beserta alasannya;

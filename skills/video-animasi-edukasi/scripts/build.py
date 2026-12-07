@@ -26,10 +26,12 @@ import motionkit as mk
 
 cfg = json.load(open(os.path.join(proj, 'naskah.json')))
 timing = json.load(open(os.path.join(proj, 'timing.json')))
-SINEMA = cfg.get('gaya') in ('sinema', 'isometrik', 'komik', 'termal')   # 3D: diorama / isometrik teknis
-sn = None
+SINEMA = cfg.get('gaya') in ('sinema', 'isometrik', 'komik', 'termal', 'dataviz')   # 3D: diorama / isometrik teknis
+sn = dv = None
 if SINEMA:
     import sinema as sn
+    if cfg.get('gaya') == 'dataviz':
+        import dataviz as dv
     film = sn.setup(mk.Film(cfg, timing))
 else:
     film = mk.setup(mk.Film(cfg, timing))
@@ -38,8 +40,10 @@ slug = cfg.get('slug', os.path.basename(proj))
 
 t_build = time.time()
 code = open(os.path.join(proj, 'adegan.py')).read()
-g = dict(mk=mk, sn=sn, film=film, bpy=bpy, math=__import__('math'), random=__import__('random'), PROYEK=proj)
+g = dict(mk=mk, sn=sn, dv=dv, film=film, bpy=bpy, math=__import__('math'), random=__import__('random'), PROYEK=proj)
 exec(compile(code, os.path.join(proj, 'adegan.py'), 'exec'), g)
+if dv is not None:
+    dv.selesai()
 mk.bake_teks()
 out = sn.final(film, cfg, timing, proj) if SINEMA else sc   # scene yang dirender jadi video
 print(f"[build] adegan dibangun dalam {time.time() - t_build:.1f}s, {len(bpy.data.objects)} objek, "

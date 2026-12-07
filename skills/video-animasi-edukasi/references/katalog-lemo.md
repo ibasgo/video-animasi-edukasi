@@ -46,7 +46,7 @@ Kolom **Kesehatan/data**: ★★★ = sangat cocok untuk topik kesehatan masyara
 
 | Gaya | Ide inti | Kesehatan/data | Catatan |
 |---|---|---|---|
-| dataviz | grafik nyata digambar tanda demi tanda oleh pensil merah-biru, catatan tangan di angka | ★★★ | **prioritas** untuk Numera Data |
+| dataviz | grafik nyata digambar tanda demi tanda oleh pensil merah-biru, catatan tangan di angka | ★★★ | **siap** (`"gaya": "dataviz"`, `references/gaya/dataviz.md`) |
 | pip-simulation | kerumunan tokoh kecil menjalankan simulasi nyata (epidemi, antrean) di papan lab | ★★★ | **prioritas**: SIR, vaksinasi, antrean RS |
 | stick-explainer | orang lidi di kertas hangat, satu aksen, reaksi berantai | ★★★ | penularan, rantai rujukan |
 | sketchnote | catatan visual dot-grid, spidol hitam, abu, satu kuning | ★★★ | ringkasan riset |
