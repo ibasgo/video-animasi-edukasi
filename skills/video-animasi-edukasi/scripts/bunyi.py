@@ -385,19 +385,20 @@ def campur(proj, cfg, timing, kej):
     if ekor:
         kej = list(kej) + [(timing['total'] + 0.1, 'ding', 0.8, True)]
     nar = np.pad(nar, (0, n - len(nar)))
+    pas = lambda x: np.pad(x[:n], (0, max(0, n - len(x))))     # samakan panjang (pembulatan detik -> sampel)
     l_nar = lufs(nar)
     info = {'lufs_narasi': round(l_nar, 1)}
     campuran = nar.copy()
 
     if cfg.get('efek', True) and kej:
         dipilih = pilih(kej, timing['total'], cfg.get('kepadatan_efek', 18 if cfg.get('gaya') == 'komik' else 12))
-        ef = susun(dipilih, n / SR, cfg.get('volume_efek', 1.0))
+        ef = pas(susun(dipilih, n / SR, cfg.get('volume_efek', 1.0)))
         tulis(os.path.join(proj, 'audio', 'efek.wav'), ef)
         campuran += ef
         info['efek'] = [(round(t, 2), j) for t, j, _, _ in dipilih]
         json.dump({'efek': info['efek']}, open(os.path.join(proj, 'audio', 'efek.json'), 'w'), indent=0)
 
-    bicara = selubung_bicara(nar, n)
+    bicara = pas(selubung_bicara(nar, n))
     # hening: musik & suasana turun ke ~-30 dB di jeda narasi sebelum shot kunci (bawaan: shot terakhir), supaya
     # bunyi pertama sesudahnya terasa. "hening": ["s05", 41.2] (id shot atau detik), [] = mati.
     sh = timing['shots']
@@ -432,6 +433,7 @@ def campur(proj, cfg, timing, kej):
                 print(f'[bunyi] PERINGATAN: {kunci} tidak ditemukan: {p}')
                 continue
             m = ulang(baca(p), n)
+        m = pas(m)
         g = 10 ** ((l_nar + db0 - lufs(m)) / 20)
         m = m * g * 10 ** (-duck * bicara / 20) * sunyi
         campuran += m

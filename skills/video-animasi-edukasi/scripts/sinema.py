@@ -1821,7 +1821,10 @@ def _merek(fin, se, film, cfg, ch):
     if cfg.get('penutup') is False:
         return
     # kartu penutup setelah narasi selesai: video diperpanjang
-    ekor = 1.6
+    # ajakan (call to action) per video: naskah "ajakan" (atau merek.json "ajakan" sebagai bawaan); '|' = baris baru.
+    # "ajakan": false mematikan ajakan bawaan.
+    ajak = cfg.get('ajakan', mk_.get('ajakan')) if cfg.get('ajakan') is not False else None
+    ekor = 2.8 if ajak else 1.6
     n = round(ekor * film.fps)
     f0 = akhir + 1
     fin.frame_end = akhir + n
@@ -1857,6 +1860,18 @@ def _merek(fin, se, film, cfg, ch):
         _teks_strip(se, 'penutup_akun', mk_['akun'], MONO, round(0.026 * H), W / 2, y_nama - 0.06 * H,
                     teks2_w, f0 + 10, f0 + n, ch + 4, W, H, rata='CENTER', fps=film.fps, masuk=0.25,
                     keluar=0.0, bayang=False)
+    if ajak:
+        fs3 = round(0.03 * H)
+        kotak = '#1d2747' if terang else '#f2c230'
+        warna3 = '#faf5eb' if terang else '#10161b'
+        for i, baris in enumerate(str(ajak).split('|')):
+            y = y_nama - 0.15 * H - i * fs3 * 1.75
+            st = _teks_strip(se, f'penutup_ajakan{i}', baris.strip(), DIN, fs3, W / 2, y, warna3,
+                             f0 + round(0.55 * film.fps) + 4 * i, f0 + n, ch + 5 + i, W, H, rata='CENTER',
+                             fps=film.fps, masuk=0.25, keluar=0.0, bayang=False)
+            st.use_box = True; st.box_color = (*_srgb(kotak)[:3], 1.0); st.box_margin = 0.012
+            if hasattr(st, 'use_outline'):
+                st.use_outline = False
 
 
 def final(film, cfg, timing, proj):

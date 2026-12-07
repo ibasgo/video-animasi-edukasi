@@ -1,65 +1,66 @@
 {
- "judul": "Garis yang selalu bangkit",
- "slug": "harapan-hidup-dataviz",
- "gaya": "dataviz",
- "fps": 30,
- "resolusi": [
-  1080,
-  1920
- ],
- "kualitas": "cepat",
- "suara": {
-  "mesin": "edge",
-  "edge_voice": "id-ID-ArdiNeural",
-  "laju": "+4%"
- },
- "musik": "~/.config/video-animasi-edukasi/musik/edukasi-ringan.mp3",
- "musik_db": -13,
- "hening": [
-  "s05"
- ],
- "shots": [
-  {
-   "id": "s01",
-   "narasi": "Bayi yang lahir di Indonesia tahun 1970 diperkirakan hidup rata-rata 53 tahun.",
-   "ucapan": "Bayi yang lahir di Indonesia tahun sembilan belas tujuh puluh... diperkirakan hidup rata-rata lima puluh tiga tahun.",
-   "kapsi": "Bayi lahir tahun 1970: harapan hidup *53 tahun*."
+  "judul": "Garis yang selalu bangkit",
+  "slug": "harapan-hidup-dataviz",
+  "gaya": "dataviz",
+  "fps": 30,
+  "resolusi": [
+    1080,
+    1920
+  ],
+  "kualitas": "cepat",
+  "suara": {
+    "mesin": "edge",
+    "edge_voice": "id-ID-ArdiNeural",
+    "laju": "+4%"
   },
-  {
-   "id": "s02",
-   "narasi": "Setiap tahun, angka itu naik. Pelan, tapi hampir tidak pernah berhenti.",
-   "ucapan": "Setiap tahun, angka itu naik. Pelan... tapi hampir tidak pernah berhenti.",
-   "kapsi": "Setiap tahun *naik*. Pelan, tapi terus."
-  },
-  {
-   "id": "s03",
-   "narasi": "Sampai 2004. Tsunami Aceh membuatnya jatuh, satu tahun saja.",
-   "ucapan": "Sampai dua ribu empat. Tsunami Aceh membuatnya jatuh... satu tahun saja.",
-   "kapsi": "2004: tsunami Aceh. Garisnya *jatuh*."
-  },
-  {
-   "id": "s04",
-   "narasi": "Lalu naik lagi, sampai 70 tahun pada 2019.",
-   "ucapan": "Lalu naik lagi, sampai tujuh puluh tahun, pada dua ribu sembilan belas.",
-   "kapsi": "Naik lagi: *70 tahun* pada 2019."
-  },
-  {
-   "id": "s05",
-   "narasi": "Kemudian pandemi. Dua tahun berturut-turut, garisnya turun hampir tiga tahun.",
-   "ucapan": "Kemudian... pandemi. Dua tahun berturut-turut, garisnya turun hampir tiga tahun.",
-   "kapsi": "Pandemi: turun hampir *3 tahun*."
-  },
-  {
-   "id": "s06",
-   "narasi": "Sekarang 71 tahun, delapan belas tahun lebih panjang dari bayi tahun 1970.",
-   "ucapan": "Sekarang, tujuh puluh satu tahun. Delapan belas tahun lebih panjang dari bayi tahun sembilan belas tujuh puluh.",
-   "kapsi": "Sekarang *71 tahun*: 18 tahun lebih panjang."
-  },
-  {
-   "id": "s07",
-   "narasi": "Garisnya bisa jatuh. Tapi sejauh ini, ia selalu bangkit lagi.",
-   "ucapan": "Garisnya bisa jatuh. Tapi sejauh ini... ia selalu bangkit lagi.",
-   "kapsi": "Bisa jatuh, tapi selalu *bangkit*."
-  }
- ]
+  "musik": "~/.config/video-animasi-edukasi/musik/edukasi-ringan.mp3",
+  "musik_db": -13,
+  "hening": [
+    "s05"
+  ],
+  "shots": [
+    {
+      "id": "s01",
+      "narasi": "Bayi yang lahir di Indonesia tahun 1970 diperkirakan hidup rata-rata 53 tahun.",
+      "ucapan": "Bayi yang lahir di Indonesia tahun sembilan belas tujuh puluh... diperkirakan hidup rata-rata lima puluh tiga tahun.",
+      "kapsi": "Bayi lahir tahun 1970: harapan hidup *53 tahun*."
+    },
+    {
+      "id": "s02",
+      "narasi": "Setiap tahun, angka itu naik. Pelan, tapi hampir tidak pernah berhenti.",
+      "ucapan": "Setiap tahun, angka itu naik. Pelan... tapi hampir tidak pernah berhenti.",
+      "kapsi": "Setiap tahun *naik*. Pelan, tapi terus."
+    },
+    {
+      "id": "s03",
+      "narasi": "Sampai 2004. Tsunami Aceh membuatnya jatuh, satu tahun saja.",
+      "ucapan": "Sampai dua ribu empat. Tsunami Aceh membuatnya jatuh... satu tahun saja.",
+      "kapsi": "2004: tsunami Aceh. Garisnya *jatuh*."
+    },
+    {
+      "id": "s04",
+      "narasi": "Lalu naik lagi, sampai 70 tahun pada 2019.",
+      "ucapan": "Lalu naik lagi, sampai tujuh puluh tahun, pada dua ribu sembilan belas.",
+      "kapsi": "Naik lagi: *70 tahun* pada 2019."
+    },
+    {
+      "id": "s05",
+      "narasi": "Kemudian pandemi. Dua tahun berturut-turut, garisnya turun hampir tiga tahun.",
+      "ucapan": "Kemudian... pandemi. Dua tahun berturut-turut, garisnya turun hampir tiga tahun.",
+      "kapsi": "Pandemi: turun hampir *3 tahun*."
+    },
+    {
+      "id": "s06",
+      "narasi": "Sekarang 71 tahun, delapan belas tahun lebih panjang dari bayi tahun 1970.",
+      "ucapan": "Sekarang, tujuh puluh satu tahun. Delapan belas tahun lebih panjang dari bayi tahun sembilan belas tujuh puluh.",
+      "kapsi": "Sekarang *71 tahun*: 18 tahun lebih panjang."
+    },
+    {
+      "id": "s07",
+      "narasi": "Garisnya bisa jatuh. Tapi sejauh ini, ia selalu bangkit lagi.",
+      "ucapan": "Garisnya bisa jatuh. Tapi sejauh ini... ia selalu bangkit lagi.",
+      "kapsi": "Bisa jatuh, tapi selalu *bangkit*."
+    }
+  ],
+  "ajakan": "Mau data daerahmu dianalisis?|Hubungi via DM @numera_data"
 }
