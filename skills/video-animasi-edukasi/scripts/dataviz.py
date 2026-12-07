@@ -557,9 +557,9 @@ def nada_dari(v, rentang, oktaf=2):
 # ------------------------------------------------------------------ pensil merah-biru
 def pensil(warna_ujung=BIRU, skala=0.62):
     """Pensil merah-biru nyata (heksagonal, kayu diserut, ujung grafit berwarna). Titik asal = ujung, badan
-    condong ke kanan bawah. Hanya ujungnya yang masuk bingkai; bayangannya menjauh saat pensil terangkat."""
+    condong ke kanan (sedikit turun), supaya tidak masuk zona kapsi di bawah. Hanya ujungnya yang masuk bingkai; bayangannya menjauh saat pensil terangkat."""
     global PENSIL
-    g = sn.grup((0.5, -0.5, 0.05), rot=(72, 0, 34), nama='pensil')
+    g = sn.grup((0.5, -0.5, 0.05), rot=(72, 0, 68), nama='pensil')
     g.scale = (skala, skala, skala)
     ujung = sn.bahan(warna_ujung, 0.6)
     ujung.name = 'pensil_ujung'
