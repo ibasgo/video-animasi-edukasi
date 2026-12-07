@@ -1,105 +1,132 @@
 # Panduan penyutradaraan
 
-Baca sebelum menulis `adegan.py`. Spesifikasi tiap gaya ada di `references/gaya/<gaya>.md`.
+Baca bersama spesifikasi gaya di [katalog gaya](katalog-gaya.md). Pemisahan antara konsep video, spesifikasi gaya,
+dan uji gambar mengambil inspirasi dari [panduan penyutradaraan lemo-opuscar](https://github.com/lemomo-ai/lemo-opuscar/blob/439b98af08b04400f8fd8a8dd19cd773c0c96532/DIRECTOR.md)
+(CC BY-NC 4.0). Terapkan prinsipnya dengan desain, aset, dan adegan Blender orisinal.
 
-Prinsip dan urutan kerja ini disarikan dari praktik pembuatan video penjelasan, sebagian diilhami panduan lemo-opuscar
-(github.com/lemomo-ai/lemo-opuscar, dokumen CC BY-NC 4.0). Teks mereka tidak disalin: yang diambil hanya idenya,
-lalu ditulis ulang dan disesuaikan untuk Blender dan Shorts berbahasa Indonesia.
+## 1. Ringkas brief sebelum merancang
 
-## 1. Rancangan dulu (`rancangan.md`), baru adegan
+- Tulis satu kalimat tentang apa yang perlu dipahami penonton setelah menonton. Catat audiens, durasi, rasio,
+  platform, nada, dan materi yang sudah diberikan. Pakai keputusan pengguna dan default skill untuk melengkapi brief.
+- Pilih acuan dengan fungsi yang jelas, misalnya satu contoh untuk framing dan satu untuk ritme. Catat hal yang
+  ingin dipelajari, seperti bagaimana lapisan terungkap atau seberapa lama label terbaca. Spesifikasi dan contoh
+  bawaan cukup ketika acuan luar sulit diakses. Gunakan [panduan naskah](naskah.md) untuk bukti fakta dan kredit aset.
+- Padukan ketentuan yang perlu dikonfirmasi dengan pembahasan naskah. Jika pengguna secara khusus meminta
+  storyboard untuk ditinjau, tampilkan rancangan dan beberapa gambar uji pada tahap yang disepakati.
 
-Tulis berkas pendek ini di folder proyek setelah naskah disetujui dan sebelum adegan:
+## 2. Rancang cerita dan shot
 
-1. **Tiga struktur calon** (2–3 baris masing-masing), lalu pilihan dan alasannya. Contoh struktur:
-   - satu perjalanan;
-   - sebelum-sesudah;
-   - hitung mundur;
-   - daftar yang berbalik di akhir;
-   - kasus detektif;
-   - satu benda diperbesar bertahap.
+Tulis `rancangan.md` setelah naskah disetujui. Sesuaikan panjangnya dengan jumlah shot dan kerumitan animasi.
 
-   Ide pertama yang muncul untuk sebuah gaya biasanya klise gaya itu.
-2. **Satu kalimat inti**, lalu awal → titik balik → akhir.
-3. **Jurus khas** (lihat bagian 8 di `gaya/<gaya>.md`): satu momen yang hanya bisa dibuat gaya ini. Letakkan di
-   puncak emosi, bukan di pembuka.
-4. **Daftar shot**: framing (jauh/sedang/dekat/sisipan), gerak kamera, durasi, dan **alasan** shot itu.
-5. **Ketukan per detik**: apa yang berubah di layar kira-kira tiap 1 detik, menempel ke kata di narasi.
-6. **Tabel suara** per bagian: suasana, efek utama, keadaan musik (penuh/turun/hening).
+1. **Kalimat inti dan struktur.** Tulis bagaimana keadaan berubah dari awal melalui titik balik hingga akhir.
+   Jika pilihan struktur belum jelas, bandingkan hingga tiga opsi singkat, seperti perjalanan, sebelum-sesudah,
+   kasus detektif, atau satu benda diperbesar bertahap.
+2. **Pembuka dan penutup.** Mulai dengan pertanyaan, konflik, atau aksi yang terbaca dalam 1–3 detik. Tuntaskan
+   dengan kembali ke pembuka, mengungkap skala, atau mengulangi aksi yang kini dipahami. Jika ada logo pembuka,
+   pastikan tidak mengambil waktu dari aksi pertama.
+3. **Satu momen khas.** Gunakan kekuatan medium gaya itu untuk menjelaskan titik balik. Lihat bagian “Jurus khas”
+   pada spesifikasi gaya untuk ide. Contohnya kamera masuk ke ruang antarlapisan setelah bagian terangkat.
+4. **Urutan shot.** Untuk tiap ID dari `naskah.json`, tulis ide visual, sudut dan ukuran gambar, perubahan
+   terpenting, alasan kamera bergerak, serta perkiraan panjang. Jelaskan hubungan gambar dengan narasi dan
+   rencanakan suara yang memperjelas aksi.
 
-Jangan mengulang contoh. Bandingkan rancangan dengan `assets/contoh-<gaya>/` pada enam hal: struktur, pembuka,
-shot khas, jalur kamera, bentuk musik, dan penutup. Minimal empat harus berbeda.
+Bandingkan rancangan dengan contoh gaya pada struktur, pembuka, momen khas, jalur kamera, bentuk musik, dan penutup.
+Ubah bagian yang terasa sebagai pengulangan contoh. Keputusan tiap shot harus sesuai dengan materi video ini.
 
-## 2. Cerita
+### Contoh tabel storyboard
 
-- **Satu subjek, satu tujuan, satu titik balik.** Akhir berbeda dari awal.
-- **Kait dalam 3 detik pertama.** Tidak ada logo atau judul pelan di awal; logo hanya di kartu penutup.
-- **Penutup menggema:** kembali ke gambar pembuka, ungkap skala, atau ulangi aksi yang kini benar.
-- **Buang tambahan.** Satu lelucon yang terbaca di layar ponsel lebih baik daripada tiga yang tidak. Ketukan yang
-  perlu dijelaskan sebaiknya dihapus.
+| Shot | Fungsi dan gambar | Aksi serta kamera | Suara dan ruang teks |
+|---|---|---|---|
+| `s01` | Tetapkan perbedaan antara dua lapisan | Bingkai sedang menahan dua lapisan rapat. Bagian atas mulai terangkat. | Satu gesekan kertas saat lapisan bergerak. Sisakan sisi kiri untuk label. |
+| `s02` | Perlihatkan apa yang tertahan di celah | Kamera mendekat ke celah dan menahan posisi sampai perbandingan terbaca. | Musik turun saat narasi menjelaskan perbedaan. Label sejajar dengan bagian yang ditunjuk. |
 
-## 3. Ritme dan waktu baca
+## 3. Buktikan tampilan dengan gambar jangkar
 
-- **Variasikan kecepatan**: cepat-lambat bergantian, satu percepatan atau perlambatan yang jelas, dan satu napas
-  (tahan atau luncuran panjang). Video yang lajunya rata terasa mati.
-- Satu aksi = satu bunyi = satu ketukan, tetapi jangan memotong di setiap ketukan. Beri waktu melihat.
-- **Waktu baca minimum:**
-  - teks narasi tampil ≥ max(1,8 dtk, durasi ucapan + 0,6 dtk);
-  - label ≥ max(1,5 dtk, jumlah huruf ÷ 15 + 1,5 dtk), dihitung sejak label utuh di layar
-    (`sn.label_layar` mencetak PERINGATAN bila kurang);
-  - kartu judul ≥ 4 dtk.
-- Cepat itu boleh, asal caranya dengan mengurangi kata per layar, bukan memotong sebelum penonton selesai membaca.
+Saat membuat adegan baru, susun geometri inti dan pengaturan gambar dari kode produksi. Uji pembuka, momen
+penjelasan terpadat atau pengungkapan utama, dan penutup jika penutup punya tata letak berbeda. Dua atau tiga
+frame biasanya cukup untuk menemukan masalah besar sebelum memoles semua shot. Pakai rasio akhir dan periksa
+hasil pada ukuran ponsel untuk video vertikal. Uji teks terhadap latar, keterbacaan subjek, margin antarmuka
+platform, bayangan, dan material. Untuk perubahan kecil, cukup uji ulang frame yang terdampak.
 
-## 4. Kamera
+Gunakan frame awal ini sebagai storyboard visual jika pengguna memintanya. Setiap gambar menjelaskan fungsi shot
+serta hal yang akan berubah. Jika uji menunjukkan masalah komposisi, benahi kamera atau ruang teks sebelum
+menyelesaikan animasi.
 
-- Minimal **empat jenis gerak** berbeda (dorong, tarik, geser, naik/turun, putar, fokus pindah) dan perubahan framing
-  yang nyata.
-- **Satu shot khas** yang diingat: luncuran tanpa potongan, pengungkapan skala, atau transisi dari medium gaya itu
-  sendiri.
-- **Transisi dibuat dari mediumnya:** halaman bergulir (komik), garis pindai (termal), bongkar-rakit (isometrik),
-  luncuran ke set berikutnya (sinema). Hindari pudar standar.
-- Di momen kunci, subjek mengisi ≥ 1/3 tinggi bingkai, dan teks tidak menutupi subjek.
-- Label yang harus terbaca menempel ke layar (`sn.label_layar`), bukan melayang di dunia 3D.
+## 4. Hubungkan suara dan visual lewat tabel cue
 
-## 5. Suara adalah separuh video
+Setelah `tts.py` menghasilkan `timing.json`, ubah waktu perkiraan menjadi rentang nyata. Catat kata pemicu, aksi,
+efek, musik, atau hening pada ketukan yang perlu dirancang. Ketukan bisa berupa perubahan fokus atau detail yang
+terungkap. Satu aksi tidak perlu mendapat potongan kamera jika masih terbaca dalam bingkai yang sama.
 
-- **Setiap aksi yang terlihat punya bunyi** yang sesuai bahannya: kertas, kayu, logam, tinta, dan kaca berbunyi
-  berbeda. `bunyi.py` mengurus yang otomatis; tambahkan `sn.bunyi(t, jenis)` untuk aksi penting yang belum berbunyi.
-- **Tiga lapisan**: suasana (otomatis per gaya), efek (aksi), dan musik. Musik turun saat narasi.
-- **Hening**: minimal satu jeda sunyi sebelum titik balik. Bawaannya sebelum shot terakhir; tambah lewat
-  `"hening": ["s04"]`. Bunyi pertama sesudah hening harus salah satu bunyi terpenting.
-- **Suara sebagai transisi**: bunyi adegan berikut masuk sedikit lebih awal (J-cut), atau bunyi adegan lama
-  menyeberang potongan (L-cut).
-- Musik memakai warna instrumen gaya itu (lihat bagian 7 di `gaya/<gaya>.md`), bukan "piano dan string" generik.
+| Shot | Patokan di kode | Aksi atau teks | Bunyi |
+|---|---|---|---|
+| `s01` | `sh.word("lapisan")` | Bagian atas mulai terangkat ketika “lapisan” diucapkan. | Gesekan singkat mengikuti kontak. |
+| `s02` | `sh.word("menahan", akhir=True)` | Sorot bagian penyaring setelah kata selesai. | Turunkan musik selama keterangan. |
+| `s02` | `sh.at(-0.25)` | Tahan subjek pada akhir shot sebelum transisi. | Biarkan ekor efek mereda. |
 
-## 6. Gerak
+- `sh.word()` mencari awalan kata dalam `timing.json`; pilih token dari ucapan aktual. Gunakan `ke=2` untuk
+  kemunculan kedua atau `akhir=True` untuk akhir kata. Kata yang tidak ditemukan memicu peringatan dan jatuh ke
+  awal audio shot. Perbaiki ejaan, pilih jangkar tepercaya, atau gunakan `sh.at()` untuk aksi yang waktunya
+  ditentukan oleh shot.
+- Angka yang dieja dalam `ucapan` mungkin berbeda dari `narasi`. Cek pengucapan kata kunci, angka, nama, dan
+  singkatan sambil mendengarkan. Jika mesin memperkirakan waktu per kata, cek ketukan utama dengan WAV. Setelah
+  narasi berubah, perbarui tabel cue dan periksa ulang potongan atau aksi yang memakai detik tetap.
+- Bedakan gerak berirama narasi dari gerak yang mengikuti musik. Kunci gerak ke ketukan musik hanya ketika
+  pengaruhnya memang terdengar. Pada peralihan penting, coba bunyi shot berikut masuk lebih awal atau teruskan
+  bunyi shot lama melewati potongan jika membantu hubungan antargambar.
 
-- **Antisipasi, aksi, lanjutan** pada setiap gerak bermakna: mundur sedikit sebelum melompat, lalu memantul saat
-  mendarat.
-- Tidak ada yang membeku. `hidupkan` memberi goyang mikro, tetapi tetap butuh satu ketukan baru tiap ±1 detik.
-- Benda yang dibuat tetapi tidak dianimasikan **terlihat sepanjang video**. Jangan membuat duplikat cadangan di posisi
-  yang sama: tumpang tindih menimbulkan kedip (z-fighting).
+## 5. Ritme dan waktu baca
 
-## 7. Kegagalan yang paling sering
+- Variasikan percepatan, penahanan, dan luncuran. Gunakan perubahan fokus, pengungkapan detail, atau gerak kecil
+  untuk menjaga perhatian. Pembacaan label, perbandingan grafik, dan perubahan penting perlu waktu lihat.
+- Gunakan sasaran baca sebagai panduan. Uji pada frame nyata karena panjang kata, ukuran huruf, dan kontras
+  memengaruhi keterbacaan. Untuk label, mulai dari sekitar `jumlah huruf / 15 + 1,5` detik setelah tampil utuh
+  (`sn.label_layar` memberi peringatan bila terlalu singkat). Untuk kartu judul yang panjang, sediakan sekitar
+  empat detik. Ringkas teks atau perpanjang tahanan jika pembaca tidak sempat menangkap isi.
+- Kapsi kata demi kata harus terbaca sebagai satuan makna dan mengikuti narasi. Untuk teks penjelas yang berdiri
+  sendiri, pertahankan sampai maksudnya terbaca. Utamakan kontras, ruang kosong, dan ukuran yang sesuai platform.
 
-- Subjek terlalu kecil, terlalu jauh, atau menempel ke tepi bingkai/panel.
-- Terlalu gelap, atau warna di atas warna serupa (merah di atas merah, hitam di atas gelap).
-- Teks menutupi subjek, atau terpotong tepi panel.
-- Lelucon atau kejadian terlalu cepat untuk dipahami.
-- Frame kosong atau hitam di transisi (termasuk menjelang kartu penutup).
-- Kamera berhenti di setiap kunci sehingga gerak terasa "jalan-berhenti".
+## 6. Kamera dan gerak
+
+- Gunakan framing untuk menjawab pertanyaan penonton pada tiap shot. Di momen kunci, cek apakah subjek mengisi
+  ruang yang cukup (sekitar sepertiga tinggi bingkai sebagai patokan) dan tetap jelas saat teks muncul.
+- Variasikan dorong, tarik, geser, naik-turun, putar, atau pindah fokus bila membantu cerita. Gunakan bingkai
+  tetap untuk perbandingan visual dan penahanan yang penting.
+- Gunakan transisi yang berasal dari materi adegan bila cocok, seperti halaman bergulir untuk komik, garis
+  pindai untuk termal, dan gerak antarlapisan untuk isometrik. Sisakan waktu melihat isi sebelum kamera berubah.
+- Beri antisipasi, aksi, dan lanjutan pada gerak penting. Goyangan mikro dapat menghidupkan objek, tetapi
+  fokus utama harus tetap jelas. Susun rentang visibilitas objek dan beri jarak antarlapisan untuk menghindari
+  kedip dari permukaan berimpit.
+
+## 7. Suara
+
+- Tetapkan fungsi setiap lapisan yang dipakai. Narasi membawa penjelasan, suasana memberi tempat, efek
+  memperjelas kontak atau perubahan, dan musik membentuk ritme. Sisakan ruang untuk kata kunci dan napas.
+- Sesuaikan karakter efek dengan bahan dan aksi. Mixer membuat efek otomatis pada kejadian tertentu.
+  Gunakan `sn.bunyi(t, jenis)` untuk aksen penting yang perlu cue tersendiri, lalu cek hasil pada
+  `audio/efek.json` jika mixer menulisnya. Hindari efek ganda pada cue yang sama.
+- Saat ingin memberi jeda sebelum titik balik, atur `"hening": ["s04"]` untuk meredam musik dan suasana
+  sebelum shot itu. Kode biasanya memilih jeda sebelum shot terakhir jika ada lebih dari dua shot. Cek apakah
+  jeda benar-benar terdengar dan apakah efek penting yang menyusul tepat waktu.
+- Pilih musik sesuai brief dan izin penggunaan. Musik turun saat narasi dalam mixer. Dengarkan campuran
+  aktual karena angka level saja tidak bisa membuktikan kata mudah dipahami.
 
 ## 8. Sebelum diserahkan
 
-- **Lembar cek**: 9–12 momen, termasuk satu tepat sebelum dan sesudah setiap potongan, serta saat kartu penutup.
-- **Pita gerak** untuk satu-dua aksi penting: render klip pendek beresolusi 25%, lalu ambil frame tiap 0,2 detik.
-- **Satu putaran perbaikan**: perbaiki semua temuan sekaligus, lalu cek sekali lagi. Catatan pengguna sesudahnya
-  dihitung sebagai putaran baru, dan yang diubah hanya yang diminta.
-- Kekerasan suara −15 LUFS (oleh `bunyi.py`), dan setiap baris tabel suara benar-benar ada di campuran.
+1. **Periksa log dan artefak.** Buka hasil build terbaru. Pastikan `scene.blend` membuka adegan yang dimaksud,
+   `timing.json` dan `subtitle.srt` sesuai narasi, serta PNG referensi, font, audio, dan dependensi relatif
+   tersedia. Selidiki peringatan cue, label, jalur aset, dan kegagalan mixer.
+2. **Periksa gambar.** Buat lembar cek dari frame build terbaru. Utamakan pembuka, shot terpadat, titik balik,
+   sebelum dan sesudah potongan yang berisiko, serta penutup. Enam sampai dua belas frame setengah resolusi
+   cukup untuk kebanyakan proyek. Cari bingkai kosong, bagian terpotong, kontras rendah, atau teks di atas subjek.
+3. **Periksa gerak.** Pakai rangkaian frame berjarak pendek atau pratinjau singkat bila satu gambar diam tidak
+   bisa menunjukkan masalah, misalnya pada transisi, interpolasi kamera, atau aksi mengikuti suara. Profil
+   `draf` memakai setengah resolusi. Simpan render video penuh untuk permintaan eksplisit.
+4. **Periksa suara.** Dengarkan audio campuran atau WAV narasi yang dipakai. Cocokkan kata kunci dengan cue
+   dan cek suara tidak pecah, jeda, level musik saat bicara, serta kesesuaian SRT. Mixer menargetkan `-15 LUFS`
+   secara bawaannya saat campuran dibuat. Periksa level aktual bila target menjadi bagian dari brief.
+5. **Perbaiki dan cek ulang.** Perbaiki temuan secara berkelompok, lalu jalankan kembali pemeriksaan yang
+   terdampak. Catat batas verifikasi atau aset yang masih perlu perhatian sebelum penyerahan.
 
-## 9. Hak cipta
-
-- Referensi hanya untuk mempelajari tata bahasa visual.
-- Jangan menyalin tokoh, tata letak, huruf, musik, atau frame dari video atau gaya acuan.
-- Jangan menyebut nama acuan di dalam video.
-- Gambar, data, atau rekaman pihak ketiga hanya dipakai bila lisensinya jelas, dan sumbernya dicatat di deskripsi
-  unggahan.
+Catat sumber fakta dan data, izin penggunaan musik, gambar, atau rekaman, serta materi yang perlu diberi kredit.
+Gunakan [panduan naskah dan sumber](naskah.md) agar informasi ini ikut tersaji dalam keterangan unggahan.

@@ -1,18 +1,25 @@
-"""Tingkat kualitas render. Dipakai build.py (nilai bawaan dari naskah "kualitas") dan render.command/.bat
-(pengguna memilih saat merender, tanpa build ulang):
+"""Tingkat kualitas render dan perintah yang disalin ke folder proyek oleh build.py.
 
-  blender -b scene.blend -S Final --python-expr "import sys; sys.path.insert(0, r'<scripts>'); import kualitas; kualitas.terapkan('draf')" -a
+  blender -b --factory-startup scene.blend --python-exit-code 1 --python render.py -- draf
+  python render.py -- draf   # dengan paket bpy yang sesuai
 
 Waktu per frame diukur di Apple M4 (Des 2026), 1080x1920, EEVEE. Mesin lain bisa lebih cepat/lambat.
 """
+import argparse
+import os
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
 import bpy
 
 TINGKAT = {
     #          resolusi %  sampel  sinar/langkah bayangan  motion blur
     'draf':  dict(persen=50, sampel=4, sinar=1, langkah=2, blur=False,
-                  ket='setengah resolusi (540x960), untuk mengecek gerak & suara'),
+                  ket='setengah resolusi, untuk mengecek gerak & suara'),
     'cepat': dict(persen=100, sampel=12, sinar=1, langkah=4, blur=False,
-                  ket='1080x1920, cukup untuk Instagram/Shorts'),
+                  ket='resolusi penuh dengan sampel rendah'),
     'penuh': dict(persen=100, sampel=32, sinar=2, langkah=6, blur=True,
                   ket='lebih halus, motion blur (kecuali komik)'),
     'ultra': dict(persen=100, sampel=64, sinar=3, langkah=8, blur=True,
@@ -64,3 +71,43 @@ def terapkan(nama):
     slug = out.get('slug') or bpy.path.basename(bpy.data.filepath).rsplit('.', 1)[0]
     out.render.filepath = f'//{slug}-{nama}'
     print(f'[kualitas] {nama}: {q["ket"]}')
+    return out
+
+
+def main():
+    argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+    parser = argparse.ArgumentParser(description='Render scene.blend menjadi MP4 H.264/AAC.')
+    parser.add_argument('kualitas', choices=URUTAN)
+    parser.add_argument('--buka', action='store_true', help='buka hasil di macOS atau Windows')
+    args = parser.parse_args(argv)
+
+    if not bpy.data.filepath:
+        blend = Path(__file__).resolve().with_name('scene.blend')
+        if not blend.is_file():
+            parser.error(f'Berkas tidak ditemukan: {blend}')
+        bpy.ops.wm.open_mainfile(filepath=str(blend))
+    out = terapkan(args.kualitas)
+    tujuan = Path(bpy.path.abspath(out.render.filepath) + '.mp4')
+
+    # Blender menambahkan rentang frame ke nama MP4. Folder sementara menjaga hasil lama jika render gagal.
+    with TemporaryDirectory(prefix='.render-', dir=tujuan.parent) as sementara:
+        out.render.filepath = str(Path(sementara) / tujuan.stem)
+        hasil = bpy.ops.render.render(animation=True, scene=out.name)
+        video = list(Path(sementara).glob('*.mp4'))
+        if hasil != {'FINISHED'} or len(video) != 1 or not video[0].stat().st_size:
+            raise RuntimeError('Render tidak menghasilkan satu MP4 yang lengkap.')
+        video[0].replace(tujuan)
+
+    print(f'Selesai: {tujuan}')
+    if args.buka:
+        try:
+            if sys.platform == 'darwin':
+                subprocess.run(['open', str(tujuan)], check=True)
+            elif os.name == 'nt':
+                os.startfile(tujuan)
+        except (OSError, subprocess.CalledProcessError) as e:
+            print(f'Video tersimpan tetapi tidak dapat dibuka otomatis: {e}', file=sys.stderr)
+
+
+if __name__ == '__main__':
+    main()

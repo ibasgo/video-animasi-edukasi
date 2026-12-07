@@ -325,7 +325,7 @@ def lufs(y):
 
 
 def _halus(x, w):
-    w = max(1, int(w))
+    w = min(len(x), max(1, int(w)))
     return np.convolve(x, np.ones(w) / w, 'same')
 
 
@@ -333,6 +333,8 @@ def selubung_bicara(nar, n):
     """1 saat narator bicara, 0 saat diam (halus: serang 60 ms, lepas 350 ms)."""
     hop = int(0.01 * SR)
     m = len(nar) // hop
+    if m == 0 or not np.any(nar):
+        return np.zeros(n)
     r = np.sqrt(np.mean(nar[:m * hop].reshape(m, hop) ** 2, 1))
     on = (20 * np.log10(r + 1e-9) > 20 * np.log10(r.max() + 1e-9) - 32).astype(float)
     # tahan 350 ms setelah bicara (lepas), lalu haluskan
@@ -344,10 +346,14 @@ def selubung_bicara(nar, n):
 
 def ulang(y, n, silang=1.0):
     """Ulang musik sampai panjang n dengan silang-pudar; pudar keluar 2 dtk di akhir."""
+    if not len(y) or not n:
+        return np.zeros(n)
+    c = min(int(silang * SR), len(y) // 2)
     if len(y) >= n:
         out = y[:n].copy()
+    elif c <= 0:
+        out = np.resize(y, n)
     else:
-        c = int(silang * SR)
         out = y.copy()
         while len(out) < n:
             a = out[-c:] * np.linspace(1, 0, c) + y[:c] * np.linspace(0, 1, c)
@@ -355,7 +361,8 @@ def ulang(y, n, silang=1.0):
         out = out[:n]
     p = min(n, int(2.0 * SR))
     out[-p:] *= np.linspace(1, 0, p) ** 1.5
-    out[:int(0.3 * SR)] *= np.linspace(0, 1, int(0.3 * SR))
+    p = min(n, int(0.3 * SR))
+    out[:p] *= np.linspace(0, 1, p)
     return out
 
 
@@ -390,7 +397,9 @@ def campur(proj, cfg, timing, kej):
     info = {'lufs_narasi': round(l_nar, 1)}
     campuran = nar.copy()
 
-    if cfg.get('efek', True) and kej:
+    if not cfg.get('efek', True):
+        kej = [e for e in kej if len(e) > 3 and e[3]]
+    if kej:
         dipilih = pilih(kej, timing['total'], cfg.get('kepadatan_efek', 18 if cfg.get('gaya') == 'komik' else 12))
         ef = pas(susun(dipilih, n / SR, cfg.get('volume_efek', 1.0)))
         tulis(os.path.join(proj, 'audio', 'efek.wav'), ef)
@@ -412,9 +421,11 @@ def campur(proj, cfg, timing, kej):
             a1 = sh[i]['audio_start'] - 0.04
         else:
             a0, a1 = h - 0.5, h
-        if a1 - a0 < 0.25:
+        i0 = max(0, int(a0 * SR))
+        i1 = min(n, int(a1 * SR))
+        if i1 - i0 < int(0.25 * SR):
             continue
-        r = int(0.12 * SR); i0, i1 = int(a0 * SR), min(n, int(a1 * SR))
+        r = int(0.12 * SR)
         env = np.full(i1 - i0, 0.03)
         env[:r] = np.linspace(1, 0.03, r); env[-r:] = np.linspace(0.03, 1, r)
         sunyi[i0:i1] = np.minimum(sunyi[i0:i1], env)

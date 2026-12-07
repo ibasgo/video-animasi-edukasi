@@ -16,7 +16,21 @@ Mesin suara:
   say    : suara bawaan macOS (Damayanti), offline, lebih kaku. Waktu per kata diperkirakan.
 Default 'auto' = edge bila terpasang, selain itu say. Gemini hanya dipakai bila dipilih.
 """
-import json, os, re, subprocess, sys, wave, array, shutil, asyncio
+import array
+import asyncio
+import base64
+import errno
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import wave
+from tempfile import TemporaryDirectory
+from urllib.error import HTTPError, URLError
+
+from validasi import nama_aman
 
 SR = 48000
 
@@ -35,6 +49,16 @@ def to_wav(src, dst):
 def wav_dur(p):
     with wave.open(p) as w:
         return w.getnframes() / w.getframerate()
+
+
+def audio_base64(data, mesin):
+    try:
+        raw = base64.b64decode(data, validate=True)
+    except (TypeError, ValueError):
+        raw = b''
+    if not raw:
+        raise SystemExit(f"{mesin} tidak mengembalikan audio yang valid.")
+    return raw
 
 
 def trim_silence(p):
@@ -71,13 +95,32 @@ async def _edge(text, voice, rate, pitch, mp3):
 
 
 def gen_edge(text, cfg, out_wav):
+    from aiohttp import ClientError, ClientResponseError
+    from edge_tts.exceptions import EdgeTTSException, NoAudioReceived
+
     mp3 = out_wav[:-4] + '.mp3'
-    words = asyncio.run(_edge(text, cfg.get('edge_voice', 'id-ID-GadisNeural'), cfg.get('laju', '+0%'),
-                              cfg.get('nada', '+0Hz'), mp3))
+    try:
+        words = asyncio.run(_edge(text, cfg.get('edge_voice', 'id-ID-GadisNeural'), cfg.get('laju', '+0%'),
+                                  cfg.get('nada', '+0Hz'), mp3))
+    except ClientResponseError as e:
+        raise SystemExit(f"Edge TTS gagal (HTTP {e.status}). Periksa akses ke speech.platform.bing.com.") from None
+    except (ClientError, TimeoutError) as e:
+        raise SystemExit(f"Edge TTS gagal terhubung ({type(e).__name__}). Periksa jaringan dan proxy.") from None
+    except NoAudioReceived:
+        raise SystemExit("Edge TTS tidak mengembalikan audio. Periksa suara, laju, dan teks ucapan.") from None
+    except EdgeTTSException:
+        raise SystemExit("Edge TTS mengembalikan respons audio yang tidak valid atau terputus.") from None
+    except ValueError:
+        raise SystemExit("Pengaturan Edge TTS tidak valid. Periksa edge_voice, laju, dan nada.") from None
+    if os.path.getsize(mp3) == 0:
+        raise SystemExit("Edge TTS tidak mengembalikan audio.")
     to_wav(mp3, out_wav); os.remove(mp3)
     # edge memberi offset relatif terhadap audio asli; ukur hening di awal agar sinkron setelah trim
     lead = leading_silence(out_wav)
     trim_silence(out_wav)
+    if not words:
+        print("[tts:edge] Waktu per kata tidak tersedia. Sinkronisasi menggunakan perkiraan.")
+        return estimate_words(text, wav_dur(out_wav))
     for w in words:
         w['start'] = max(0.0, w['start'] - lead)
     return words
@@ -106,7 +149,7 @@ def gemini_key():
 
 
 def gen_gemini(text, cfg, out_wav):
-    import urllib.request, urllib.error, base64, time
+    import urllib.request, time
     model = cfg.get('gemini_model', 'gemini-2.5-flash-preview-tts')
     voice = cfg.get('gemini_voice', 'Kore')
     gaya = cfg.get('gemini_gaya', 'Bacakan dalam bahasa Indonesia dengan nada ramah, jelas, dan penuh rasa ingin tahu, '
@@ -123,8 +166,8 @@ def gen_gemini(text, cfg, out_wav):
             with urllib.request.urlopen(req, timeout=180) as r:
                 data = json.load(r)
             break
-        except urllib.error.HTTPError as e:
-            msg = e.read().decode(errors='replace')[:600]
+        except HTTPError as e:
+            e.close()
             if e.code in (429, 500, 503) and coba < 4:
                 tunggu = 15 * (coba + 1)
                 print(f"  [gemini] {e.code}, coba lagi dalam {tunggu} detik (kuota/server sibuk)...")
@@ -133,28 +176,37 @@ def gen_gemini(text, cfg, out_wav):
                          "\"gemini_model\" di naskah.json.",
                     400: "Permintaan ditolak; periksa nama suara (gemini_voice) atau teks.",
                     403: "API key ditolak / belum aktif.", 429: "Kuota habis. Tunggu atau cek batas di AI Studio."}
-            raise SystemExit(f"Gemini TTS gagal ({e.code}). {hint.get(e.code, '')}\n{msg}")
+            raise SystemExit(f"Gemini TTS gagal (HTTP {e.code}). {hint.get(e.code, '')}") from None
+        except (URLError, TimeoutError):
+            raise SystemExit("Gemini TTS gagal terhubung. Periksa jaringan dan proxy.") from None
+        except ValueError:
+            raise SystemExit("Gemini TTS mengembalikan respons yang tidak valid.") from None
     try:
         part = next(p for p in data['candidates'][0]['content']['parts'] if 'inlineData' in p)['inlineData']
-    except (KeyError, IndexError, StopIteration):
-        raise SystemExit(f"Gemini tidak mengembalikan audio: {json.dumps(data)[:600]}")
-    raw = base64.b64decode(part['data'])
-    mime = part.get('mimeType', 'audio/L16;rate=24000')
-    rate = int(re.search(r'rate=(\d+)', mime).group(1)) if 'rate=' in mime else 24000
+        raw = audio_base64(part['data'], 'Gemini TTS')
+        mime = part.get('mimeType', 'audio/L16;rate=24000').lower()
+    except (KeyError, IndexError, StopIteration, TypeError, AttributeError):
+        raise SystemExit("Gemini TTS tidak mengembalikan audio yang valid.") from None
     pcm = out_wav[:-4] + '.pcm'
     open(pcm, 'wb').write(raw)
-    if 'wav' in mime:
+    if mime.split(';', 1)[0] in ('audio/wav', 'audio/x-wav', 'audio/wave'):
         os.replace(pcm, out_wav[:-4] + '.src.wav'); to_wav(out_wav[:-4] + '.src.wav', out_wav)
         os.remove(out_wav[:-4] + '.src.wav')
-    else:
+    elif mime.split(';', 1)[0] in ('audio/l16', 'audio/pcm'):
+        matched_rate = re.search(r'rate=(\d+)', mime)
+        rate = int(matched_rate.group(1)) if matched_rate else 24000
         sh(['ffmpeg', '-y', '-loglevel', 'error', '-f', 's16le', '-ar', str(rate), '-ac', '1', '-i', pcm,
             '-ac', '1', '-ar', str(SR), '-sample_fmt', 's16', out_wav])
         os.remove(pcm)
+    else:
+        raise SystemExit("Gemini TTS mengembalikan format audio yang belum didukung.")
     trim_silence(out_wav)
     return estimate_words(text, wav_dur(out_wav))
 
 
 ELEVEN_API = 'https://api.elevenlabs.io/v1'
+ELEVEN_MODEL_DEFAULT = 'eleven_multilingual_v2'
+ELEVEN_MODEL_KONTEKS = {ELEVEN_MODEL_DEFAULT, 'eleven_turbo_v2_5', 'eleven_flash_v2_5'}
 
 
 # Berkas lokal (.env, .venv) dicari di folder skill dulu, lalu di ~/.config/video-animasi-edukasi.
@@ -189,16 +241,30 @@ def eleven_key():
 
 
 def _eleven(path, body=None):
-    import urllib.request, urllib.error
+    import urllib.request
     req = urllib.request.Request(ELEVEN_API + path, data=json.dumps(body).encode() if body is not None else None,
                                  method='POST' if body is not None else 'GET',
                                  headers={'Content-Type': 'application/json', 'xi-api-key': eleven_key()})
-    with urllib.request.urlopen(req, timeout=180) as r:
-        return json.load(r)
+    try:
+        with urllib.request.urlopen(req, timeout=180) as r:
+            response = json.load(r)
+    except HTTPError:
+        raise
+    except (URLError, TimeoutError):
+        raise SystemExit("ElevenLabs gagal terhubung. Periksa jaringan dan proxy.") from None
+    except ValueError:
+        raise SystemExit("ElevenLabs mengembalikan respons yang tidak valid.") from None
+    if not isinstance(response, dict):
+        raise SystemExit("ElevenLabs mengembalikan respons yang tidak valid.")
+    return response
 
 
 def daftar_suara_eleven():
-    data = _eleven('/voices')
+    try:
+        data = _eleven('/voices')
+    except HTTPError as e:
+        e.close()
+        raise SystemExit(f"Gagal mengambil daftar suara ElevenLabs (HTTP {e.code}). Periksa izin API key.") from None
     print("Suara di akun ElevenLabs Anda (salin voice_id ke \"eleven_voice\" di naskah.json):")
     for v in data.get('voices', []):
         lab = v.get('labels') or {}
@@ -209,19 +275,19 @@ def daftar_suara_eleven():
 
 
 def gen_elevenlabs(text, cfg, out_wav):
-    import urllib.error, base64, time
+    import time
     voice = cfg.get('eleven_voice')
     if not voice:
         daftar_suara_eleven()
         raise SystemExit("\nIsi \"eleven_voice\" (voice_id) di bagian \"suara\" naskah.json, lalu jalankan lagi.")
-    model = cfg.get('eleven_model', 'eleven_multilingual_v2')
+    model = cfg.get('eleven_model', ELEVEN_MODEL_DEFAULT)
     vs = dict(stability=0.5, similarity_boost=0.75, style=0.0, use_speaker_boost=True, speed=1.0)
     vs.update(cfg.get('eleven_settings', {}))
     body = dict(text=text, model_id=model, voice_settings=vs)
-    if model != 'eleven_multilingual_v2':
+    if model != ELEVEN_MODEL_DEFAULT:
         body['language_code'] = cfg.get('eleven_bahasa', 'id')
     for k in ('_sebelum', '_sesudah'):          # konteks kalimat tetangga: intonasi antar-shot lebih nyambung
-        if cfg.get(k) and model in ('eleven_multilingual_v2', 'eleven_turbo_v2_5', 'eleven_flash_v2_5'):
+        if cfg.get(k) and model in ELEVEN_MODEL_KONTEKS:
             body['previous_text' if k == '_sebelum' else 'next_text'] = cfg[k]
     if 'seed' in cfg:
         body['seed'] = cfg['seed']
@@ -229,8 +295,8 @@ def gen_elevenlabs(text, cfg, out_wav):
         try:
             data = _eleven(f"/text-to-speech/{voice}/with-timestamps?output_format=mp3_44100_128", body)
             break
-        except urllib.error.HTTPError as e:
-            msg = e.read().decode(errors='replace')[:600]
+        except HTTPError as e:
+            e.close()
             if e.code in (429, 500, 502, 503) and coba < 4:
                 tunggu = 10 * (coba + 1)
                 print(f"  [elevenlabs] {e.code}, coba lagi dalam {tunggu} detik...")
@@ -240,9 +306,9 @@ def gen_elevenlabs(text, cfg, out_wav):
                     404: "voice_id tidak ditemukan. Jalankan: python3 tts.py --suara-elevenlabs",
                     422: f"Permintaan tidak valid (cek eleven_model '{model}' / eleven_settings).",
                     429: "Terlalu banyak permintaan / kuota habis."}
-            raise SystemExit(f"ElevenLabs gagal ({e.code}). {hint.get(e.code, '')}\n{msg}")
+            raise SystemExit(f"ElevenLabs gagal (HTTP {e.code}). {hint.get(e.code, '')}") from None
     mp3 = out_wav[:-4] + '.mp3'
-    open(mp3, 'wb').write(base64.b64decode(data['audio_base64']))
+    open(mp3, 'wb').write(audio_base64(data.get('audio_base64'), 'ElevenLabs'))
     to_wav(mp3, out_wav); os.remove(mp3)
     al = data.get('alignment') or data.get('normalized_alignment')
     words = []
@@ -320,6 +386,133 @@ def subtitle_chunks(narasi, a0, adur, max_kata=7):
     return out
 
 
+def durasi_pcm(wav):
+    """Durasi cache atau hasil sintesis yang bisa langsung digabungkan."""
+    try:
+        with wave.open(wav) as w:
+            frames = w.getnframes()
+            if frames and (w.getnchannels(), w.getsampwidth(), w.getframerate()) == (1, 2, SR):
+                w.setpos(frames - 1)
+                if len(w.readframes(1)) == 2:
+                    return frames / SR
+    except (FileNotFoundError, EOFError, wave.Error):
+        pass
+    return 0.0
+
+
+def buat_narasi(proj, cfg, suara, mesin, ulang, gen):
+    ids = {'narasi', 'campuran'}
+    for shot in cfg['shots']:
+        sid = shot.get('id')
+        if not nama_aman(sid) or sid.casefold() in ids:
+            raise SystemExit(f"ID shot {sid!r} harus unik, aman, dan bukan nama keluaran audio.")
+        ids.add(sid.casefold())
+    adir = os.path.join(proj, 'audio')
+    os.makedirs(adir, exist_ok=True)
+    # Pertahankan berkas kunci. Kunci dilepas saat berkas ditutup, termasuk setelah proses gagal.
+    with open(os.path.join(adir, '.tts.lock'), 'ab') as kunci:
+        try:
+            if os.name == 'nt':
+                import msvcrt
+                msvcrt.locking(kunci.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(kunci.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as e:
+            if e.errno in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):
+                raise SystemExit("Sintesis untuk proyek ini sedang berjalan. Tunggu hingga selesai.") from None
+            raise
+        with TemporaryDirectory(prefix='.tts-', dir=adir) as audio_tmp, \
+             TemporaryDirectory(prefix='.tts-', dir=proj) as proyek_tmp:
+            susun_narasi(proj, adir, cfg, suara, mesin, ulang, gen, audio_tmp, proyek_tmp)
+
+
+def susun_narasi(proj, adir, cfg, suara, mesin, ulang, gen, audio_tmp, proyek_tmp):
+    jeda_awal, jeda_akhir = cfg.get('jeda_awal', 0.35), cfg.get('jeda_akhir', 0.45)
+    cache_p = os.path.join(adir, 'cache.json')
+    cache = {}
+    if os.path.exists(cache_p):
+        with open(cache_p, encoding='utf-8') as f:
+            cache = json.load(f)
+    shots, t = [], 0.0
+    wav_shots, terbitkan = {}, {}
+    ucap = [x.get('ucapan', x.get('narasi', '').strip()) for x in cfg['shots']]
+    for idx, s in enumerate(cfg['shots']):
+        sid, narasi = s['id'], s.get('narasi', '').strip()
+        ucapan = ucap[idx]
+        words, adur = [], 0.0
+        if ucapan.strip():
+            sx = suara
+            if mesin == 'elevenlabs' and suara.get('eleven_model', ELEVEN_MODEL_DEFAULT) in ELEVEN_MODEL_KONTEKS:
+                sebelum = ucap[idx - 1].strip() if idx > 0 else ''
+                sesudah = ucap[idx + 1].strip() if idx + 1 < len(ucap) else ''
+                if sebelum or sesudah:
+                    sx = dict(suara, _sebelum=sebelum, _sesudah=sesudah)
+            key = f"{mesin}|{json.dumps(sx, sort_keys=True)}|{ucapan}"
+            wav = os.path.join(adir, f'{sid}.wav')
+            if not ulang and cache.get(sid, {}).get('key') == key:
+                adur = durasi_pcm(wav)
+            if adur:
+                words = cache[sid]['words']
+            else:
+                temp_wav = os.path.join(audio_tmp, f'{sid}.wav')
+                print(f"[tts:{mesin}] {sid}: {ucapan[:60]}...")
+                words = gen(ucapan, sx, temp_wav)
+                adur = durasi_pcm(temp_wav)
+                if not adur:
+                    raise SystemExit(f"Shot {sid} tidak memiliki audio 48 kHz mono yang dapat dipakai.")
+                cache[sid] = dict(key=key, words=words)
+                terbitkan[temp_wav] = wav
+                wav = temp_wav
+            wav_shots[sid] = wav
+        ja = s.get('jeda_awal', jeda_awal)
+        jk = s.get('jeda_akhir', jeda_akhir)
+        dur = max(s.get('durasi_min', 0), ja + adur + jk)
+        a0 = t + ja
+        shots.append(dict(id=sid, start=round(t, 3), dur=round(dur, 3), audio_start=round(a0, 3),
+                          audio_dur=round(adur, 3), narasi=narasi, ucapan=ucapan,
+                          words=[dict(text=w['text'], start=round(a0 + w['start'], 3), dur=round(w['dur'], 3)) for w in words]))
+        t += dur
+
+    total = round(t + cfg.get('ekor', 0.6), 3)
+    buf = array.array('h', bytes(2 * int(total * SR + SR)))
+    for s in shots:
+        if s['audio_dur'] > 0:
+            pcm = read_pcm(wav_shots[s['id']])
+            o = int(s['audio_start'] * SR)
+            buf[o:o + len(pcm)] = pcm
+    buf = buf[:int(total * SR)]
+    narasi_tmp = os.path.join(audio_tmp, 'narasi.wav')
+    with wave.open(narasi_tmp, 'w') as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(buf.tobytes())
+
+    timing_tmp = os.path.join(proyek_tmp, 'timing.json')
+    with open(timing_tmp, 'w', encoding='utf-8') as f:
+        json.dump(dict(total=total, fps=cfg.get('fps', 30), mesin=mesin, shots=shots),
+                  f, ensure_ascii=False, indent=1)
+    n, lines = 1, []
+    for s in shots:
+        if s['narasi'] and s['audio_dur'] > 0:
+            for a, b, c in subtitle_chunks(s['narasi'], s['audio_start'], s['audio_dur']):
+                lines += [str(n), f"{srt_time(a)} --> {srt_time(b)}", c, '']; n += 1
+    subtitle_tmp = os.path.join(proyek_tmp, 'subtitle.srt')
+    with open(subtitle_tmp, 'w', encoding='utf-8') as f:
+        f.write('\n'.join(lines))
+    cache_tmp = os.path.join(audio_tmp, 'cache.json')
+    with open(cache_tmp, 'w', encoding='utf-8') as f:
+        json.dump(cache, f, ensure_ascii=False, indent=1)
+
+    # Jangan mengganti artefak lama jika salah satu shot atau penyusunan akhir gagal.
+    terbitkan.update({narasi_tmp: os.path.join(adir, 'narasi.wav'),
+                      timing_tmp: os.path.join(proj, 'timing.json'),
+                      subtitle_tmp: os.path.join(proj, 'subtitle.srt'), cache_tmp: cache_p})
+    for sumber, tujuan in terbitkan.items():
+        os.replace(sumber, tujuan)
+    print(f"Selesai: {len(shots)} shot, total {total:.1f} detik, mesin={mesin}")
+    for s in shots:
+        print(f"  {s['id']}: {s['start']:6.2f}s  durasi {s['dur']:.2f}s  ({len(s['words'])} kata)")
+
+
 def main():
     # pakai venv skill (berisi edge-tts) bila python saat ini belum punya edge-tts
     venv_py = _lokal('.venv', 'Scripts', 'python.exe') if os.name == 'nt' else _lokal('.venv', 'bin', 'python')
@@ -333,7 +526,8 @@ def main():
     if len(sys.argv) < 2:
         print(__doc__); sys.exit(1)
     proj = os.path.abspath(sys.argv[1])
-    cfg = json.load(open(os.path.join(proj, 'naskah.json')))
+    with open(os.path.join(proj, 'naskah.json'), encoding='utf-8') as f:
+        cfg = json.load(f)
     suara = dict(cfg.get('suara', {}))
     if '--mesin' in sys.argv:
         suara['mesin'] = sys.argv[sys.argv.index('--mesin') + 1]
@@ -351,65 +545,10 @@ def main():
         gemini_key()   # berhenti lebih awal dengan petunjuk bila kunci belum diatur
     if mesin == 'elevenlabs':
         eleven_key()
-    ulang = '--ulang' in sys.argv
-    adir = os.path.join(proj, 'audio'); os.makedirs(adir, exist_ok=True)
-    jeda_awal, jeda_akhir = cfg.get('jeda_awal', 0.35), cfg.get('jeda_akhir', 0.45)
-
-    cache_p = os.path.join(adir, 'cache.json')
-    cache = json.load(open(cache_p)) if os.path.exists(cache_p) else {}
-    shots, t = [], 0.0
-    ucap = [x.get('ucapan', x.get('narasi', '')).strip() for x in cfg['shots']]
-    for idx, s in enumerate(cfg['shots']):
-        sid, narasi = s['id'], s.get('narasi', '').strip()
-        ucapan = s.get('ucapan', narasi)
-        wav = os.path.join(adir, f'{sid}.wav')
-        key = f"{mesin}|{json.dumps(suara, sort_keys=True)}|{ucapan}"
-        words, adur = [], 0.0
-        if ucapan:
-            if ulang or cache.get(sid, {}).get('key') != key or not os.path.exists(wav):
-                print(f"[tts:{mesin}] {sid}: {ucapan[:60]}...")
-                gen = {'edge': gen_edge, 'gemini': gen_gemini, 'say': gen_say, 'elevenlabs': gen_elevenlabs}[mesin]
-                sx = dict(suara)
-                if mesin == 'elevenlabs':
-                    sx['_sebelum'] = ucap[idx - 1] if idx > 0 else ''
-                    sx['_sesudah'] = ucap[idx + 1] if idx + 1 < len(ucap) else ''
-                words = gen(ucapan, sx, wav)
-                cache[sid] = dict(key=key, words=words)
-            words = cache[sid]['words']
-            adur = wav_dur(wav)
-        ja = s.get('jeda_awal', jeda_awal)
-        jk = s.get('jeda_akhir', jeda_akhir)
-        dur = max(s.get('durasi_min', 0), ja + adur + jk)
-        a0 = t + ja
-        shots.append(dict(id=sid, start=round(t, 3), dur=round(dur, 3), audio_start=round(a0, 3),
-                          audio_dur=round(adur, 3), narasi=narasi,
-                          words=[dict(text=w['text'], start=round(a0 + w['start'], 3), dur=round(w['dur'], 3)) for w in words]))
-        t += dur
-    json.dump(cache, open(cache_p, 'w'), ensure_ascii=False, indent=1)
-
-    total = round(t + cfg.get('ekor', 0.6), 3)
-    # gabungkan menjadi satu trek narasi
-    buf = array.array('h', bytes(2 * int(total * SR + SR)))
-    for s in shots:
-        p = os.path.join(adir, f"{s['id']}.wav")
-        if s['audio_dur'] > 0:
-            pcm = read_pcm(p); o = int(s['audio_start'] * SR)
-            buf[o:o + len(pcm)] = pcm
-    buf = buf[:int(total * SR)]
-    with wave.open(os.path.join(adir, 'narasi.wav'), 'w') as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(buf.tobytes())
-
-    json.dump(dict(total=total, fps=cfg.get('fps', 30), mesin=mesin, shots=shots),
-              open(os.path.join(proj, 'timing.json'), 'w'), ensure_ascii=False, indent=1)
-    n, lines = 1, []
-    for s in shots:
-        if s['narasi'] and s['audio_dur'] > 0:
-            for a, b, c in subtitle_chunks(s['narasi'], s['audio_start'], s['audio_dur']):
-                lines += [str(n), f"{srt_time(a)} --> {srt_time(b)}", c, '']; n += 1
-    open(os.path.join(proj, 'subtitle.srt'), 'w').write('\n'.join(lines))
-    print(f"Selesai: {len(shots)} shot, total {total:.1f} detik, mesin={mesin}")
-    for s in shots:
-        print(f"  {s['id']}: {s['start']:6.2f}s  durasi {s['dur']:.2f}s  ({len(s['words'])} kata)")
+    gen = {'edge': gen_edge, 'gemini': gen_gemini, 'say': gen_say, 'elevenlabs': gen_elevenlabs}.get(mesin)
+    if gen is None:
+        raise SystemExit("Mesin tidak dikenal. Pilih auto, edge, gemini, elevenlabs, atau say.")
+    buat_narasi(proj, cfg, suara, mesin, '--ulang' in sys.argv, gen)
 
 
 if __name__ == '__main__':

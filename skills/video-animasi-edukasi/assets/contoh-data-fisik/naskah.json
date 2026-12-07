@@ -1,0 +1,39 @@
+{
+  "judul": "Botol isi ulang, dari pagi sampai sore",
+  "slug": "botol-isi-ulang",
+  "gaya": "sinema",
+  "gaya_kapsi": "tebal-bawah",
+  "palet": "kertas",
+  "resolusi": [1080, 1920],
+  "fps": 30,
+  "kamera_mulus": false,
+  "hidup": false,
+  "merek": false,
+  "suasana": "ruang",
+  "efek": true,
+  "kualitas": "draf",
+  "ekor": 1.1,
+  "shots": [
+    {
+      "id": "s01",
+      "narasi": "Seberapa ramai stasiun isi ulang? Di contoh ini, tiap sesi punya 100 pengunjung.",
+      "ucapan": "Seberapa ramai stasiun isi ulang? Di contoh ini, tiap sesi punya seratus pengunjung.",
+      "kapsi": "Tiap sesi punya *100 pengunjung*.",
+      "durasi_min": 5.0
+    },
+    {
+      "id": "s02",
+      "narasi": "Setiap keping mewakili delapan orang. Pagi 24, siang 40, sore 56.",
+      "ucapan": "Setiap keping mewakili delapan orang. Pagi dua puluh empat, siang empat puluh, sore lima puluh enam.",
+      "kapsi": "Satu keping = *8 orang*.",
+      "durasi_min": 6.0
+    },
+    {
+      "id": "s03",
+      "narasi": "Sore melampaui pagi sebanyak 32 orang per 100 pengunjung.",
+      "ucapan": "Sore melampaui pagi sebanyak tiga puluh dua orang per seratus pengunjung.",
+      "kapsi": "Sore: *32 orang* lebih banyak.",
+      "durasi_min": 4.5
+    }
+  ]
+}

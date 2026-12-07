@@ -56,7 +56,7 @@ class Shot:
                 n += 1
                 if n == ke:
                     return w['start'] + (w['dur'] if akhir else 0)
-        print(f"[motionkit] PERINGATAN: kata '{teks}' tidak ditemukan di shot {self.id}; memakai awal shot")
+        print(f"[motionkit] PERINGATAN: kata '{teks}' tidak ditemukan di shot {self.id}; memakai awal audio shot")
         return self.audio0
 
 

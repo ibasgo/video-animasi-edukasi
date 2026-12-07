@@ -19,7 +19,7 @@ Kolom **Kesehatan/data**: ★★★ = sangat cocok untuk topik kesehatan masyara
 | thermal-camera | dunia dilihat lewat kamera inframerah, suhu = warna | ★★★ | **siap** (`termal`) |
 | iso-infographic | diorama isometrik tiga nada, dipotong untuk melihat isinya, angka berupa ikon Isotype | ★★★ | dekat `isometrik`; tambah ikon Isotype |
 | isometric-picture-book | satu tempat nyata dalam isometrik, orang-orang kecil melakukan aturan berurutan, huruf di lantai | ★★★ | cocok untuk prosedur (cuci tangan, alur puskesmas) |
-| data-physical | statistik dibangun dari benda nyata yang ditumpuk sesuai skala | ★★★ | mudah: `kotak` + instancing |
+| data-physical | statistik diwujudkan sebagai benda seukuran di atas skala bersama | ★★★ | **siap** sebagai resep orisinal [data-fisik](gaya/data-fisik.md) pada mesin `sinema` |
 | white-model | maket putih kota/gedung, proyektor melukis data sebagai cahaya | ★★★ | peta sebaran kasus per wilayah |
 | precise-mechanism | mekanisme 3D jujur, satu warna per subsistem seperti pelat anatomi | ★★ | jantung, paru, alat medis |
 | hardcore-info | benda nyata dilacak menjadi gambar teknik garis hitam, dibongkar dan dipotong | ★★ | butuh Freestyle garis |
@@ -91,7 +91,7 @@ berperan sebagai penata, bukan pembuat gambar.
 
 ## Calon gaya berikut (rekomendasi untuk akun data/kesehatan)
 
-1. **dataviz** (grafik bercerita) dan **pip-simulation** (simulasi epidemi dengan tokoh kecil): paling dekat dengan
+1. **pip-simulation** (simulasi dengan tokoh kecil): dekat dengan
    identitas Numera Data.
-2. **data-physical** dan **white-model**: mudah di Blender, dan angka menjadi benda.
+2. **white-model**: maket putih untuk membandingkan data spasial.
 3. **instruction-manual** / **isometric-picture-book**: untuk prosedur kesehatan.

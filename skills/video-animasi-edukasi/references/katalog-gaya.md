@@ -41,6 +41,7 @@ Render = perkiraan untuk 100 detik, 1080×1920, Mac M4, mode cepat.
 | Nama | Ciri | Cocok untuk | Status | Render |
 |---|---|---|---|---|
 | `dataviz` (grafik bercerita) | grafik data nyata digambar pensil merah-biru 3D di kertas krem, catatan tulisan tangan, titik bernada | tren kesehatan, statistik, capaian program | **siap** (`"gaya": "dataviz"`, spesifikasi `references/gaya/dataviz.md`, contoh `assets/contoh-dataviz/`) | ±10–15 mnt (perkiraan) |
+| `data-fisik` (angka menjadi benda) | keping seukuran membentuk tinggi yang bisa dibandingkan pada satu skala nol | selisih antarkategori, kapasitas, kemajuan menuju target | **siap** sebagai resep [data-fisik](gaya/data-fisik.md) dengan `"gaya": "sinema"` dan [contoh portrait](../assets/contoh-data-fisik/) | ukur dari gambar cek |
 | `dossier` (berkas kasus) | halaman berkas kasus cetak retro di kertas arsip, bayangan titik halftone, cap karet menghantam, bukti bernomor dan benang merah, kamera ortografis datar | sejarah wabah, investigasi sumber penyakit, kasus kesehatan | **siap** (`"gaya": "dossier"`, spesifikasi `references/gaya/dossier.md`, contoh `assets/contoh-dossier/`) | ±11 mnt untuk 72 dtk |
 
 ## Gaya 2D (Blender, `motionkit.py`, render sangat cepat 5–15 mnt)

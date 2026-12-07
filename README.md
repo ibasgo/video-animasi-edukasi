@@ -1,101 +1,52 @@
 # video-animasi-edukasi
 
-Plugin Claude Code untuk membuat **video animasi edukasi berbahasa Indonesia** di Blender, dari topik sampai file `scene.blend` siap render:
+Skill Claude Code untuk membuat **video animasi edukasi berbahasa Indonesia**. Skill ini membantu riset, naskah, narasi dengan timing per kata, dan pembuatan proyek Blender. Hasil utama adalah `scene.blend`, audio, aset terkait, dan subtitle SRT yang siap diperiksa dan dirender.
 
-1. riset fakta dan naskah narasi;
-2. suara narasi (Edge TTS gratis, Gemini, atau ElevenLabs) dengan waktu per kata;
-3. animasi otomatis di Blender, termasuk teks narasi kata demi kata;
-4. Anda merender sendiri di Blender, sehingga kredit Claude tidak terpakai untuk render.
-
-Gaya yang tersedia:
-- diorama 3D sinematik;
-- isometrik teknis (mesin dibongkar, label garis tipis);
-- motion graphics 2D datar atau kertas.
-
-Format video 16:9 atau 9:16 (Shorts/Reels/TikTok).
+Gunakan 9:16 untuk Shorts/Reels atau 16:9 untuk video mendatar. Pilih diorama sinema, isometrik teknis, motion graphics datar, visualisasi data, dossier investigasi, komik-noir, atau termal sesuai hal yang perlu dipahami penonton.
 
 ## Kebutuhan
 
-- **macOS atau Windows 10/11**.
-- **Claude Code**: CLI, aplikasi desktop (tab Code), atau ekstensi IDE.
-- **Blender 5.x**:
-  - macOS: di `/Applications/Blender.app`;
-  - Windows: pasang dari blender.org; lokasi bawaannya `C:\Program Files\Blender Foundation\`.
-- **Python 3**, **ffmpeg**, dan koneksi internet untuk suara narasi.
+- Blender **5.x**. Gunakan aplikasi Blender di Linux, macOS, atau Windows. Di Linux tanpa GUI, gunakan modul resmi `bpy` dan versi Python yang cocok dengan wheel.
+- Python 3 dan FFmpeg.
+- Internet untuk Edge TTS. Edge tidak memerlukan kunci. Gemini dan ElevenLabs bersifat opsional dan memerlukan akses milik pengguna.
+- Claude Code untuk memasang dan memanggil plugin. Skrip dapat dijalankan langsung dari checkout.
 
-Font yang dibutuhkan sudah ikut di plugin. Georgia, DIN Alternate, atau Andale Mono dipakai bila tersedia di sistem; bila tidak, plugin memakai font pengganti yang ikut di dalamnya.
+Font pengganti berlisensi SIL OFL disertakan. Pengaturan proyek, suara, render, dan penggunaan Cloud dijelaskan di [panduan produksi](skills/video-animasi-edukasi/references/produksi.md).
 
-## Pasang
+## Pasang di Claude Code
 
-Di Claude Code, jalankan:
-
-```
+```text
 /plugin marketplace add ibasgo/video-animasi-edukasi
 /plugin install video-animasi-edukasi@ibasgo
 ```
 
-Lalu siapkan ffmpeg dan paket suara Edge TTS (sekali saja).
+Instal FFmpeg melalui pengelola paket sistem. Siapkan paket Edge di folder konfigurasi skill pada Linux atau macOS:
 
-### macOS
-
-```bash
-brew install ffmpeg
-```
-
-```bash
+```sh
 python3 -m venv ~/.config/video-animasi-edukasi/.venv
+~/.config/video-animasi-edukasi/.venv/bin/python -m pip install edge-tts
 ```
 
-```bash
-~/.config/video-animasi-edukasi/.venv/bin/pip install edge-tts
-```
-
-### Windows (Command Prompt)
-
-```bat
-winget install ffmpeg
-```
-
-```bat
-python -m venv %USERPROFILE%\.config\video-animasi-edukasi\.venv
-```
-
-```bat
-%USERPROFILE%\.config\video-animasi-edukasi\.venv\Scripts\pip install edge-tts
-```
-
-Tutup lalu buka lagi terminal setelah memasang ffmpeg supaya perintahnya dikenali.
-
-## Suara narasi (opsional)
-
-Edge TTS sudah cukup tanpa kunci apa pun. Untuk suara yang lebih natural, siapkan kunci API **milik Anda sendiri**:
-
-- **ElevenLabs** (paling natural). Buat kunci tanpa menyalinnya ke mana pun:
-  ```bash
-  npx -y @elevenlabs/cli@latest onboard connect --env-path ~/.config/video-animasi-edukasi/.env
-  ```
-  Di Windows ganti `~` dengan `%USERPROFILE%`.
-  Paket gratis ElevenLabs wajib mencantumkan atribusi dan tidak untuk komersial.
-- **Gemini**:
-  - macOS: tambahkan `export GEMINI_API_KEY="..."` ke `~/.zshrc`;
-  - Windows: `setx GEMINI_API_KEY "..."`, lalu buka terminal baru.
-
-Jangan pernah menempelkan kunci API ke chat.
+Di Windows, gunakan `python -m venv %USERPROFILE%\.config\video-animasi-edukasi\.venv` dan jalankan `Scripts\python.exe -m pip install edge-tts` dari lingkungan tersebut.
 
 ## Pakai
 
-Minta saja ke Claude, misalnya:
+> Buatkan Shorts 9:16 tentang kenapa Bulan seperti mengikuti kita. Gunakan diorama sinema dan tampilkan sumber utama bersama draf naskah.
 
-> Buatkan video animasi Shorts tentang kenapa langit berwarna biru, gaya diorama 3D.
+Setelah naskah disetujui, skill menyusun narasi, merancang ketukan visual, membangun adegan, dan memeriksa beberapa gambar diam. Proyek biasanya berada di `video/<slug>/`. Pertahankan folder audio dan aset bersama `scene.blend`. Buka proyek di Blender lalu pilih **Render → Render Animation**. Pada gaya 3D, pilih scene `Final` terlebih dahulu.
 
-Claude akan menunjukkan naskah dulu, lalu membuat suara dan adegan. Hasilnya ada di `video/<slug>/`. Render dengan cara klik dua kali `render.command` (macOS) atau `render.bat` (Windows), atau buka `scene.blend` di Blender.
+Untuk merender lewat terminal Linux atau macOS, jalankan `./render.sh draf` dari folder proyek setelah build. Di Windows, gunakan `render.bat`.
 
-## Update
+- [Alur kerja skill](skills/video-animasi-edukasi/SKILL.md)
+- [Katalog gaya dan contoh](skills/video-animasi-edukasi/references/katalog-gaya.md)
+- [Riset, penyutradaraan, dan pemeriksaan adegan](skills/video-animasi-edukasi/references/sutradara.md)
 
-```
+## Pembaruan
+
+```text
 /plugin marketplace update ibasgo
 ```
 
 ## Lisensi
 
-Kode: MIT. Font di `assets/fonts/`: SIL OFL 1.1.
+Kode berlisensi MIT. Font di `assets/fonts/` berlisensi SIL OFL 1.1. Beberapa prinsip penyutradaraan diadaptasi ke alur kerja Blender setelah mempelajari [lemo-opuscar](https://github.com/lemomo-ai/lemo-opuscar).

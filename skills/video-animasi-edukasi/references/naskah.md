@@ -1,48 +1,90 @@
-# Menulis naskah
+# Menulis naskah dan mencatat sumber
 
-Gaya bicaranya santai, akrab, dan ingin tahu, seperti ngobrol: "kamu", "gak", "Kenapa sih?", "eh", "Coba lihat…".
-Bukan gaya buku teks. Kalimat 5–12 kata, tanpa istilah yang tidak dijelaskan.
-**Panjang Shorts: 45–50 detik, ±100–110 kata** (acuan Motionformat, median 48 detik, 127 kata/menit saat bicara,
-jeda antarkalimat ±0,4 detik). Video landscape boleh 120–220 kata.
+Tulis dalam bahasa Indonesia yang alami untuk audiensnya. “Kamu”, “gak”, dan kalimat pendek cocok untuk banyak
+Shorts santai. Untuk audiens sekolah atau profesional, sesuaikan ragam bahasa dan tetap jelaskan istilah baru
+lewat gambar, akibat, atau contoh yang dekat.
 
-## Struktur (pola keempat video contoh)
-1. **Hook pengalaman sehari-hari** (1–2 kalimat): "Pernah perhatikan, saat naik mobil di malam
-   hari…" atau "Minggu ini, kamu mungkin sudah makan dinosaurus."
-2. **Pertanyaan atau klaim mengejutkan**: "Apa Bulan benar-benar mengikuti kita?" lalu "Tentu tidak."
-3. **Kunci jawaban dalam satu kata**: "Rahasianya ada pada satu hal: jarak."
-4. **Penjelasan bertahap dengan contoh yang bisa dilihat** (3–5 kalimat). Setiap kalimat punya visualnya sendiri.
-5. **Istilah ilmiah** dikenalkan setelah konsepnya dipahami: "Para ilmuwan menyebutnya paralaks gerak."
-6. **Angka dan analogi skala**: angka asli, lalu analogi manusiawi ("menyetir 3.500 km, 35 jam
-   tanpa berhenti", "naik mobil butuh 170 tahun").
-7. **Penutup punchline** yang membalik hook, kadang dengan ajakan berkomentar ("Kamu tim yang mana?").
+## Bentuk cerita
 
-## Pembuka dan penutup yang dipakai Motionformat
-- Pembuka (detik pertama menentukan): klaim mengejutkan ("Cengkih pernah lebih mahal dari emas."),
-  pertanyaan sehari-hari ("Nasi sisa semalam, masih aman dimakan, gak?"), POV ("Kalau kamu jadi bakteri…"),
-  langsung ke adegan ("Jam 3 pagi, di tengah hutan…"), atau kejadian sehari-hari ("…tiba-tiba, jeglek. Rumah gelap.").
-- Penutup: punchline pendek ("Kasus ditutup."), gema pembuka, tips praktis, atau pertanyaan ajakan komentar
-  ("Kamu tim yang mana?").
+1. **Pembuka.** Mulai dari pengalaman, pertanyaan, atau kejadian yang menimbulkan rasa ingin tahu. Beri gambar
+   yang langsung menunjukkan pokok pertanyaan.
+2. **Perkembangan.** Bawa penonton dari sesuatu yang akrab menuju mekanisme atau perbandingan baru. Beri setiap
+   shot satu gagasan utama yang bisa dijelaskan oleh gambar.
+3. **Titik balik.** Letakkan temuan atau skala yang mengubah cara penonton memahami pembuka. Tunjukkan lewat
+   aksi, contoh, atau data yang bisa diperiksa.
+4. **Penutup.** Jawab pertanyaan awal, perlihatkan hasil akhirnya, atau beri satu implikasi praktis yang memang
+   mengikuti penjelasan.
 
-## Narasi ekspresif (ElevenLabs v3)
-Uji Des 2026, suara yang sama, kalimat yang sama: `eleven_v3` memberi variasi nada **6,1 semiton**,
-`eleven_multilingual_v2` 3,9, dan `eleven_v4` 3,6. Acuan Motionformat 4,3. Jadi untuk narasi yang hidup pakai
-`"eleven_model": "eleven_v3"` (stability 0,5). Arahkan dengan tag di field `ucapan` (tag tidak diucapkan, dan tidak
-ikut ke subtitle maupun waktu per kata):
-- emosi atau cara bicara: `[curious]`, `[excited]`, `[serious]`, `[whispers]`, `[dramatically]`, `[sighs]`,
-  `[laughs]`, `[surprised]`; tag berbahasa Indonesia seperti `[berbisik]` juga dipahami;
-- jeda: `...` untuk menahan napas, `—` untuk patahan; tanda tanya dan seru benar-benar mengubah intonasi.
-- Pakai 1–2 tag per shot, di titik belok saja (hook, kejutan, penutup). Terlalu banyak tag terdengar dibuat-buat.
-- v3 tidak memakai konteks kalimat tetangga, jadi tiap shot sebaiknya kalimat utuh.
-Contoh: `"ucapan": "[serious] Musim panas 1906... enam dari sebelas penghuni tiba-tiba demam tinggi. [whispers] Dan pelakunya? Ada di dapur."`
+Bentuk tersebut bisa menjadi perjalanan, perbandingan sebelum-sesudah, penyelidikan, atau pengungkapan bertahap.
+Pertahankan urutan fakta sambil memilih struktur yang sesuai topik. Jika pengguna memberi naskah, bahas perubahan
+makna atau klaim saat peninjauan naskah. Perubahan lafal kecil bisa dibuat di `ucapan`.
 
-## Suara dan efek
-Efek bunyi otomatis dipicu oleh kata sorot pertama di `kapsi` (stinger), `sn.sfx` (impact), `sn.label` (tik),
-`sn.tumbuh` benda utama (pop), potongan kamera (whoosh), dan riser menjelang shot terakhir. Jadi letakkan `*kata*`
-pada kata yang memang ingin ditekankan. Beri dua detik hening (tanpa efek baru) sebelum puncak cerita.
+## Panjang dan waktu aktual
 
-## Aturan
-- Pakai format angka Indonesia di `narasi` (384.400, 7,5). Jika TTS salah membaca, eja di `ucapan`.
-- Satu shot berisi 1–2 kalimat (3–8 detik) untuk satu ide visual. Tulis rencana visualnya di field `visual`.
-- Fakta harus bisa diverifikasi. Bulatkan dengan jujur ("sekitar", "±"), dan simpan sumber untuk deskripsi.
-- Hindari kalimat pasif yang panjang dan kata "merupakan". Pilih kata kerja aktif.
-- Deskripsi YouTube: 2–3 kalimat ringkasan dengan angka kunci, "Sumber: …", dan 3–5 tagar.
+Untuk Shorts sekitar 45–50 detik, pakai 100–110 kata sebagai perkiraan awal dan siapkan ruang memangkas naskah.
+Landscape dapat mulai dari 120–220 kata bila cocok dengan durasi yang diminta. Laju pembaca, tanda baca, jeda,
+durasi minimum shot, dan kartu penutup memengaruhi panjang akhir. Ukur `timing.json` sesudah sintesis, cek durasi
+scene Blender, dan pendekkan bagian berulang atau perpanjang shot penting jika hasil meleset.
+
+Pecah naskah menjadi shot dengan ID unik yang stabil, misalnya `s01`. Satu atau dua kalimat untuk 3–8 detik
+sering cukup. Ikuti kebutuhan aksi dan waktu baca jika sebuah shot perlu lebih panjang. Baca keras untuk
+menemukan frasa yang kaku dan singkatan yang perlu dieja.
+
+## Field yang berkaitan dengan narasi
+
+| Field shot | Penggunaan |
+|---|---|
+| `id` | Penghubung ke `timing.json`, rancangan, dan `film.shot()` di adegan. |
+| `narasi` | Teks utama. Dipakai sebagai ucapan bawaan dan teks `subtitle.srt`. |
+| `ucapan` | Opsional. Lafal yang dikirim ke mesin suara, termasuk ejaan angka atau singkatan. |
+| `kapsi` | Opsional untuk gaya yang membangun teks layar otomatis. Boleh diringkas agar cepat dibaca. `*kata*` menandai sorotan. |
+| `visual` | Catatan storyboard tentang gambar atau perubahan yang menjelaskan kalimat. |
+| `durasi_min` | Durasi minimum shot dalam detik jika penonton perlu waktu melihat aksi atau label. |
+
+Gunakan format angka Indonesia di layar, misalnya `384.400` dan `7,5`. Jika suara salah melafalkan angka, tulis
+versi terbaca di `ucapan`, misalnya “tiga ratus delapan puluh empat ribu empat ratus”. Saat mengatur
+`sh.word()`, cocokkan dengan kata hasil mesin di `timing.json`. Pastikan perubahan ejaan dan pemendekan
+`kapsi` mempertahankan informasi penting dari `narasi`.
+
+### Narasi ekspresif
+
+Gunakan pertanyaan, tanda baca, dan jeda untuk membedakan pembuka, penjelasan, dan titik balik. Kalau pengguna
+memilih ElevenLabs dengan `"eleven_model": "eleven_v3"`, coba tag seperti `[curious]`, `[excited]`, atau
+`[whispers]` di `ucapan` pada satu atau dua momen yang perlu perubahan nada. Tulis kalimat utuh per shot
+karena v3 berjalan tanpa kiriman konteks tetangga dari skrip ini. Simpan teks subtitle yang bersih di
+`narasi` dan cek audio klip pertama untuk memastikan tag memberi hasil yang diinginkan.
+
+Sesudah sintesis, dengarkan nama, angka, istilah, dan pemenggalan kalimat. Cek apakah subtitle mencerminkan
+ucapan serta apakah kode adegan bisa memakai jangkar kata yang direncanakan. Gunakan [tabel cue](sutradara.md#4-hubungkan-suara-dan-visual-lewat-tabel-cue)
+untuk menghubungkan hasil suara dengan aksi.
+
+## Simpan bukti klaim di `fakta.md`
+
+- Kaitkan klaim penting ke ID shot. Utamakan data primer, publikasi, atau lembaga yang kompeten untuk fakta
+  teknis, kesehatan, sejarah, dan angka. Catat tautan langsung ke halaman, tabel, atau dataset yang
+  mendukung pernyataannya. Catat bagian yang meragukan sebagai hal yang perlu diperiksa.
+- Untuk angka, catat satuan, pembulatan, tahun, definisi, penyebut, dan cakupan yang relevan. Analogi hasil hitung
+  memerlukan sumber untuk nilai dasarnya dan langkah konversi yang bisa diperiksa. Untuk grafik, simpan
+  metadata atau berkas data yang dipakai dan catat perubahan seperti pengelompokan, pemilihan rentang, atau
+  penghilangan data kosong.
+- Tinjau klaim pada narasi dan visual. Grafik, ikon perbandingan, peta, simulasi, dan rekonstruksi
+  dapat menyampaikan klaim secara mandiri. Tandai skema atau ilustrasi bila bentuk, suhu, ukuran, atau
+  waktunya hanya pendekatan. Pertahankan skala yang konsisten saat membandingkan keadaan.
+
+| Shot | Klaim | Sumber | Konteks |
+|---|---|---|---|
+| `s01` | Harapan hidup saat lahir di Indonesia pada 1970 sekitar 53 tahun. | Bank Dunia, seri `SP.DYN.LE00.IN`, [data yang dipakai contoh dataviz](../assets/contoh-dataviz/data.json) | Total populasi Indonesia. Nilai 53,25 tahun dibulatkan untuk narasi. |
+
+## Catat hak dan kredit di `kredit.md`
+
+Untuk musik, foto, font tambahan, peta, data, rekaman, dan aset pihak ketiga yang dipakai, simpan nama berkas,
+pembuat, sumber, izin atau lisensi, serta bentuk atribusi yang diperlukan. Catat pemberian izin dari pengguna jika
+itu yang menjadi dasar penggunaan. Periksa batas penggunaan pada kanal yang dituju, termasuk monetisasi bila
+relevan. Catat materi buatan sendiri dan sumber audio sintetis ketika kanal membutuhkan pengungkapan.
+
+| Berkas atau materi | Pembuat atau sumber | Izin atau lisensi | Kredit |
+|---|---|---|---|
+| `musik/latar.mp3` | Nama pembuat dan tautan unduhan | Lisensi yang berlaku untuk versi tersebut | Teks atribusi sesuai ketentuan sumber |
+
+Untuk keterangan unggahan, rangkum topik dalam dua atau tiga kalimat, sertakan sumber utama dari `fakta.md`,
+dan salin kredit serta pengungkapan yang berlaku dari `kredit.md`. Pakai tagar hanya jika berguna bagi kanal.

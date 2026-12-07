@@ -1,19 +1,26 @@
 """Dijalankan DI DALAM Blender (headless) untuk MENYUSUN video, bukan merender seluruhnya:
 
-  Blender -b --factory-startup --python build.py -- <folder_proyek> [opsi]
+  blender -b --factory-startup --python-exit-code 1 --python build.py -- <folder_proyek> [opsi]
+  python build.py -- <folder_proyek> [opsi]   # dengan paket bpy yang sesuai
 
 Hasil:
   <proyek>/scene.blend     adegan lengkap + narasi (+ musik) + pengaturan output MP4.
                            Buka di Blender lalu Render > Render Animation (Ctrl+F12).
-  <proyek>/render.command  (macOS, klik dua kali di Finder) dan render.bat (Windows, klik dua kali
-                          di File Explorer) untuk render tanpa membuka Blender.
-  Video jadi tersimpan sebagai <proyek>/<slug>.mp4 (sudah bersuara).
+  <proyek>/render.sh       launcher terminal Linux/macOS, misalnya ./render.sh draf
+  <proyek>/render.command  launcher Finder (macOS) dan render.bat untuk File Explorer (Windows)
+  <proyek>/render.py       skrip kualitas yang dipakai oleh launcher
+  Video dari launcher tersimpan sebagai <proyek>/<slug>-<kualitas>.mp4 (sudah bersuara).
 
 Opsi:
   --cek 1.5,4,12.3   render BEBERAPA gambar diam pada detik tsb ke <proyek>/cek/ (pemeriksaan visual)
   --render           sekalian render seluruh video sekarang (biasanya biarkan pengguna yang merender)
 """
 import bpy, sys, os, json, time, stat
+import hashlib
+from pathlib import Path
+import re
+import shlex
+import shutil
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 if not argv:
@@ -23,6 +30,7 @@ opt = lambda k: argv[argv.index(k) + 1] if k in argv else None
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)
 import motionkit as mk
+import kualitas as kq
 
 cfg = json.load(open(os.path.join(proj, 'naskah.json')))
 timing = json.load(open(os.path.join(proj, 'timing.json')))
@@ -50,8 +58,29 @@ if ds is not None:
     ds.selesai()
 mk.bake_teks()
 out = sn.final(film, cfg, timing, proj) if SINEMA else sc   # scene yang dirender jadi video
+out['slug'] = slug
 print(f"[build] adegan dibangun dalam {time.time() - t_build:.1f}s, {len(bpy.data.objects)} objek, "
       f"{sc.frame_end} frame ({film.total:.1f}s)")
+
+# Salin font OFL yang dipakai agar folder proyek bisa dipindahkan bersama asetnya.
+font_bawaan = (Path(here).parent / 'assets' / 'fonts').resolve()
+folder_font = Path(proj) / 'font'
+for font in bpy.data.fonts:
+    if font.library or not font.filepath:
+        continue
+    sumber = Path(bpy.path.abspath(font.filepath)).resolve()
+    if sumber.parent != font_bawaan or not sumber.is_file():
+        continue
+    isi = sumber.read_bytes()
+    versi_font = hashlib.sha256(isi).hexdigest()[:12]
+    tujuan = folder_font / f'{sumber.stem}-{versi_font}{sumber.suffix}'
+    folder_font.mkdir(exist_ok=True)
+    if not tujuan.exists():
+        tujuan.write_bytes(isi)
+    lisensi = folder_font / 'LISENSI.txt'
+    if not lisensi.exists():
+        shutil.copyfile(font_bawaan / lisensi.name, lisensi)
+    font.filepath = str(tujuan)
 
 # ---- output video langsung dari Blender (H.264 + AAC)
 r = out.render
@@ -97,61 +126,106 @@ bpy.ops.wm.save_as_mainfile(filepath=blend, check_existing=False)
 print(f"[build] tersimpan: {blend}")
 
 # ---- skrip render sekali klik, dengan pilihan kualitas (kualitas.py)
-import kualitas as kq
 blender_bin = bpy.app.binary_path
-scene_opt = f' -S {out.name}' if SINEMA else ''
-bawaan = cfg.get('kualitas', 'cepat') if cfg.get('kualitas', 'cepat') in kq.TINGKAT else 'cepat'
+python_bin = sys.executable if not blender_bin else ''
+bawaan = cfg.get('kualitas', 'cepat')
+if bawaan not in kq.TINGKAT:
+    bawaan = 'cepat'
 gaya_q = cfg.get('gaya') if SINEMA else 'datar'
-nf = out.frame_end
+n_frame = out.frame_end - out.frame_start + 1
 pilihan = []
 for i, q in enumerate(kq.URUTAN, 1):
-    m = kq.perkiraan_menit(gaya_q, q, nf)
+    m = kq.perkiraan_menit(gaya_q, q, n_frame)
     lama = f'{m:.0f} menit' if m < 90 else f'{m / 60:.1f} jam'
-    pilihan.append((i, q, f"{i}) {q:<6} ±{lama:<10} {kq.TINGKAT[q]['ket']}" + ('  [bawaan]' if q == bawaan else '')))
+    pilihan.append((i, q, f"{i}) {q:<6} ~{lama:<10} {kq.TINGKAT[q]['ket']}" + ('  [bawaan]' if q == bawaan else '')))
 nb = kq.URUTAN.index(bawaan) + 1
-out['slug'] = slug                     # dipakai kualitas.terapkan saat render
-cmdf = os.path.join(proj, 'render.command')
-menu_sh = '\n'.join(f'echo "  {t}"' for _, _, t in pilihan)
+shutil.copyfile(kq.__file__, os.path.join(proj, 'render.py'))
+
+menu_sh = '\n'.join(f'echo {shlex.quote("  " + t)}' for _, _, t in pilihan)
 kasus_sh = ' '.join(f'{i}) Q={q};;' for i, q, _ in pilihan)
-open(cmdf, 'w').write(f'''#!/bin/bash
-# Klik dua kali untuk merender video ini dengan Blender (tanpa membuka jendela Blender).
+launcher = os.path.join(proj, 'render.sh')
+with open(launcher, 'w', encoding='utf-8', newline='\n') as f:
+    f.write(f'''#!/usr/bin/env bash
 # Perkiraan waktu diukur di Apple M4 untuk {film.total:.0f} detik video.
+set -e
 cd "$(dirname "$0")"
-echo "Merender {slug}. Pilih kualitas (Enter atau tunggu 20 detik = {bawaan}):"
+
+opsi=()
+if [[ ${{1:-}} == --buka ]]; then
+    opsi+=(--buka)
+    shift
+fi
+if [[ $# -gt 1 || ${{1:-}} == --help || ${{1:-}} == -h ]]; then
+    echo 'Pakai: ./render.sh [draf|cepat|penuh|ultra]'
+    [[ $# -le 1 ]]
+    exit
+fi
+Q=${{1:-{bawaan}}}
+if [[ $# == 0 && -t 0 ]]; then
+    echo 'Pilih kualitas (Enter atau tunggu 20 detik = {bawaan}):'
 {menu_sh}
-read -t 20 -p "Nomor: " P
-Q={bawaan}
-case "$P" in {kasus_sh} esac
-echo "Kualitas: $Q  (jendela ini boleh dibiarkan; selesai otomatis)"
-"{blender_bin}" -b scene.blend{scene_opt} --python-expr "import sys; sys.path.insert(0, r'{here}'); import kualitas; kualitas.terapkan('$Q')" -a
-F=$(ls -t "{slug}-$Q"[0-9]*.mp4 2>/dev/null | head -1)
-[ -n "$F" ] && mv -f "$F" "{slug}-$Q.mp4" && open "{slug}-$Q.mp4"
-echo "Selesai: {slug}-$Q.mp4"
+    read -r -t 20 -p 'Nomor: ' P || true
+    case "$P" in {kasus_sh} esac
+fi
+case "$Q" in
+    {'|'.join(kq.URUTAN)}) ;;
+    *) echo "Kualitas tidak dikenal: $Q" >&2; exit 2 ;;
+esac
+
+if [[ -n ${{BLENDER_PYTHON:-}} ]]; then
+    exec "$BLENDER_PYTHON" render.py -- "$Q" "${{opsi[@]}}"
+fi
+blender_bawaan={shlex.quote(blender_bin)}
+python_bawaan={shlex.quote(python_bin)}
+if [[ -z ${{BLENDER_BIN:-}} && -x "$python_bawaan" ]]; then
+    exec "$python_bawaan" render.py -- "$Q" "${{opsi[@]}}"
+fi
+if [[ ! -x "$blender_bawaan" ]]; then
+    blender_bawaan=blender
+fi
+blender_bin=${{BLENDER_BIN:-$blender_bawaan}}
+if ! command -v "$blender_bin" >/dev/null; then
+    echo 'Blender tidak ditemukan. Atur BLENDER_BIN atau BLENDER_PYTHON (Python dengan bpy).' >&2
+    exit 127
+fi
+exec "$blender_bin" -b --factory-startup scene.blend --python-exit-code 1 --python render.py -- "$Q" "${{opsi[@]}}"
 ''')
-os.chmod(cmdf, os.stat(cmdf).st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+cmdf = os.path.join(proj, 'render.command')
+with open(cmdf, 'w', encoding='utf-8', newline='\n') as f:
+    f.write('''#!/usr/bin/env bash
+exec "$(dirname "$0")/render.sh" --buka "$@"
+''')
+for path in (launcher, cmdf):
+    os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+
 # versi Windows: klik dua kali render.bat di File Explorer
 batf = os.path.join(proj, 'render.bat')
-menu_bat = '\n'.join(f'echo   {t}' for _, _, t in pilihan)
+menu_bat = '\n'.join('echo   ' + re.sub(r'([&|<>()^])', r'^\1', t) for _, _, t in pilihan)
 kasus_bat = '\n'.join(f'if %P%=={i} set Q={q}' for i, q, _ in pilihan)
-with open(batf, 'w', newline='\r\n') as fb:
+win_blender = blender_bin.replace('%', '%%') if os.name == 'nt' else ''
+win_python = python_bin.replace('%', '%%') if os.name == 'nt' else ''
+with open(batf, 'w', encoding='utf-8', newline='\r\n') as fb:
     fb.write(f'''@echo off
-rem Klik dua kali untuk merender video ini dengan Blender (tanpa membuka jendela Blender).
-cd /d "%~dp0"
-echo Merender {slug}. Pilih kualitas (tunggu 20 detik = {bawaan}):
+setlocal EnableExtensions DisableDelayedExpansion
+cd /d "%~dp0" || exit /b 1
+echo Pilih kualitas (tunggu 20 detik = {bawaan}):
 {menu_bat}
-choice /c 1234 /t 20 /d {nb} /n /m "Nomor: "
+choice /c {''.join(str(i) for i, _, _ in pilihan)} /t 20 /d {nb} /n /m "Nomor: "
 set P=%errorlevel%
 set Q={bawaan}
 {kasus_bat}
-echo Kualitas: %Q%  (jendela ini boleh dibiarkan; selesai otomatis)
-"{blender_bin}" -b scene.blend{scene_opt} --python-expr "import sys; sys.path.insert(0, r'{here}'); import kualitas; kualitas.terapkan('%Q%')" -a
-for /f "delims=" %%F in ('dir /b /o-d "{slug}-%Q%0*.mp4" 2^>nul') do (
-  move /y "%%F" "{slug}-%Q%.mp4" >nul
-  goto :buka
+if not defined BLENDER_BIN if not defined BLENDER_PYTHON if exist "{win_python}" set "BLENDER_PYTHON={win_python}"
+if not defined BLENDER_BIN if exist "{win_blender}" set "BLENDER_BIN={win_blender}"
+if not defined BLENDER_BIN set "BLENDER_BIN=blender"
+if defined BLENDER_PYTHON (
+    "%BLENDER_PYTHON%" render.py -- %Q% --buka
+) else (
+    "%BLENDER_BIN%" -b --factory-startup scene.blend --python-exit-code 1 --python render.py -- %Q% --buka
 )
-:buka
-if exist "{slug}-%Q%.mp4" start "" "{slug}-%Q%.mp4"
-echo Selesai: {slug}-%Q%.mp4
+if errorlevel 1 (
+    pause
+    exit /b 1
+)
 pause
 ''')
 print('[build] pilihan kualitas render:'); [print('   ', t) for _, _, t in pilihan]
@@ -177,5 +251,6 @@ if cek:
         print(f"[cek] {r.filepath}")
 
 if '--render' in argv:
+    nama_scene = out.name
     bpy.ops.wm.open_mainfile(filepath=blend)
-    bpy.ops.render.render(animation=True, scene=out.name)
+    bpy.ops.render.render(animation=True, scene=nama_scene)

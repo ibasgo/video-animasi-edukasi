@@ -105,7 +105,7 @@ panas yang diukurnya. Transisi dibuat dari aksi sensor, bukan pudar silang.
 
 - `scripts/sinema.py`: `PALET_BESI`, `bahan_termal`, `ubah_suhu`, `warna_suhu`, `bidik`, `_hud_termal`,
   `_setup_termal`.
-- Contoh: `video/skrining-demam-termal/` di proyek pengguna (gerbang bandara).
+- Mulai dari struktur kamera dan shot di [contoh sinema](../../assets/contoh-sinema/adegan.py), lalu terapkan bahan termal, rentang suhu, dan tata letak sensor.
 - Belum ada (dibuat manual di adegan bila perlu): garis pindai visual → termal, belah layar, warna isoterm.
 
 ## 11. Ruang variasi

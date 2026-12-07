@@ -1,0 +1,12 @@
+{
+  "metrik": "Pengunjung yang mengisi ulang botol",
+  "satuan": "orang",
+  "penyebut": 100,
+  "nilai_per_keping": 8,
+  "sumber": "Data ilustrasi buatan untuk contoh skill.",
+  "kelompok": [
+    {"nama": "Pagi", "nilai": 24},
+    {"nama": "Siang", "nilai": 40},
+    {"nama": "Sore", "nilai": 56}
+  ]
+}
