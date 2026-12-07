@@ -136,8 +136,10 @@ def setup(film, latar='#120d0a', terang_latar=1.0, sampel=None):
 def _setup_dataviz(sc, cd, w, film):
     """Kertas di meja, kamera 2D dari atas: DOF tipis (kertas tetap tajam), cahaya lembut, latar krem gelap."""
     import dataviz as dv
-    cd.dof.use_dof = False          # kertas dan pensil tajam (DOF makro membuat pensil jadi noda)
-    cd.clip_start, cd.clip_end = 0.005, 20
+    cd.dof.use_dof = True           # f/64 (tajam) di kamera 2D; f/2 hanya untuk dv.kamera_rendah
+    cd.dof.aperture_fstop = 64
+    cd.clip_start, cd.clip_end = 0.003, 20
+    film.cam.constraints.clear()    # rotasi dikunci langsung oleh dv.kamera (lihat lurus ke bawah tanpa pelintir)
     cd.shift_y = 0.0
     try:
         w.node_tree.nodes['Background'].inputs[0].default_value = hex2lin('#e9dfcc')
@@ -481,13 +483,17 @@ def mulus_kamera(dorong=0.06):
     tiap kunci) dan segmen yang nyaris diam diberi dorongan pelan ke titik lihat. Dipanggil otomatis oleh final()."""
     import mathutils
     cam, fok = FILM.cam, FILM.fokus
+    # dataviz: AUTO_CLAMPED (tanpa lewat batas): kamera presisi di atas kertas, tidak menembus kertas saat menukik
+    tipe = 'AUTO_CLAMPED' if FILM.cfg.get('gaya') == 'dataviz' else 'AUTO'
+    if FILM.cfg.get('gaya') == 'dataviz':
+        dorong = min(dorong, 0.015)     # bingkai grafik dihitung presisi: dorongan kecil saja
     for ob in (cam, fok):
         for fc in mk._fcurves(ob):
             if fc.data_path == 'location':
                 kp = list(fc.keyframe_points)
                 for i, k in enumerate(kp):
                     if k.interpolation == 'BEZIER':
-                        k.handle_left_type = k.handle_right_type = 'AUTO'
+                        k.handle_left_type = k.handle_right_type = tipe
                 for i in range(1, len(kp)):        # potongan (dua kunci berdempet): jangan berayun melewati lompatan
                     if kp[i].co[0] - kp[i - 1].co[0] <= 3:
                         kp[i - 1].handle_left_type = 'VECTOR'
@@ -517,7 +523,7 @@ def mulus_kamera(dorong=0.06):
             for i in range(3):
                 for k in fcs[i].keyframe_points:
                     if round(k.co[0]) == fb:
-                        k.co[1] = pb2[i]; k.handle_left_type = k.handle_right_type = 'AUTO'
+                        k.co[1] = pb2[i]; k.handle_left_type = k.handle_right_type = tipe
             n += 1
     for fc in fcs.values():
         fc.update()
@@ -1373,9 +1379,10 @@ GAYA_KAPSI = {
     'kotak-komik': dict(font=DIN, font_sorot=DIN, ukuran=0.046, rata='LEFT', y=0.07, maks=0.72, baris=3,
                         warna='#141414', sorot='#c8321e', kotak='#f2d16b', bayang=False, maks_kata=9, spasi=2.0,
                         kapital=True, kiri=0.09),
-    # keterangan gambar (dataviz): serif tinta di pita kertas, kata kunci merah pensil, di bawah plot
+    # keterangan gambar (dataviz): serif tinta di pita kertas, kata kunci merah pensil, di bawah plot.
+    # kotak '#faf7f2' (VSE mengubahnya ke linear) terender = warna kertas #f3eee3: pita menyatu dengan kertas.
     'dataviz': dict(font=SERIF, font_sorot=SERIF_I, ukuran=0.044, rata='LEFT', y=0.8, maks=0.8, baris=2,
-                    warna='#2b2620', sorot='#b0321f', kotak='#f3ecdf', bayang=False, maks_kata=8, spasi=1.2,
+                    warna='#2b2723', sorot='#a8283a', kotak='#faf7f2', bayang=False, maks_kata=8, spasi=1.2,
                     kiri=0.08),
     # teks tebal putih kiri atas, kata kunci kuning (kamera termal)
     'termal': dict(font=DIN, font_sorot=DIN, ukuran=0.05, rata='LEFT', y=0.105, maks=0.8, baris=2,

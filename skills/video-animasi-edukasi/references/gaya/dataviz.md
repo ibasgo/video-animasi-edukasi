@@ -23,19 +23,28 @@ Bukan dasbor (satu ide sekali waktu), bukan presentasi dengan grafik, dan tidak 
 
 ## 2. Bahan dan render
 
-- Kertas krem dengan serat halus dan kisi titik samar, keduanya menempel ke posisi dunia (`bahan_kertas_dv`). Penutup
-  tulisan tangan memakai bahan yang sama sehingga tak terlihat.
+- Kertas krem **sangat terang** (#f6f1e6) dengan serat halus dan kisi titik samar (jarak 5 mm), keduanya menempel
+  ke posisi dunia (`bahan_kertas_dv`). Penutup tulisan tangan memakai bahan yang sama sehingga tak terlihat.
+- **View transform Standard** (bukan AgX) dan cahaya dihitung agar kertas = matahari·cos/π + dunia ≈ 1,0: warna hex
+  terender persis. AgX atau cahaya berlebih membuat krem menjadi kuning kusam atau abu-abu.
+- Matahari hampir tegak (12°, sudut 1,5°) dan dunia terang: bayangan pensil pendek, tajam, dan pucat (±45 %).
+  Yang terlihat kamera di cakrawala (kamera rendah) diberi warna kertas.
 - Tinta gelap hangat untuk sumbu dan deret; abu hangat pucat untuk garis bantu. Tanda data diberi cincin tinta tipis
   supaya nilai pucat tetap terlihat di krem.
-- Pensil merah-biru nyata (heksagonal, kayu diserut, ujung grafit berwarna), condong dari kanan bawah. Hanya
-  ujungnya yang dekat; bayangannya menjauh saat terangkat.
+- Pensil merah-biru nyata (heksagonal, kayu diserut, ujung grafit berwarna), skala 0,62 (±11 cm), condong dari
+  kanan bawah. Diameternya ≤ 10 % lebar bingkai terdekat; bayangannya menjauh saat terangkat.
 - Lapisan z dipisah (`Z_GRID < Z_TINTA < Z_TANDA < Z_TEKS < Z_TUTUP`), sehingga tidak ada dua permukaan berimpit.
-  Tanpa DOF dan tanpa vinyet.
+  Tanpa vinyet. DOF f/64 (tajam) pada kamera 2D; DOF nyata hanya pada `kamera_rendah`.
 
 ## 3. Logika warna
 
-- Warna mengodekan **satu hal: nilai**. Ramp divergen (keluarga RdBu) berpusat pada nilai acuan yang bermakna,
-  dengan rentang simetris (`warna_nilai(v, pusat, rentang)`). Data tanpa pusat alami memakai satu ramp berurutan.
+- Warna mengodekan **satu hal**: nilai, atau perubahan dari tahun sebelumnya. Ramp divergen (keluarga RdBu,
+  11 warna) berpusat pada acuan yang bermakna (rata-rata periode acuan, atau 0 untuk perubahan), dengan rentang
+  simetris (`warna_nilai(v, pusat, rentang, balik=)`). Tulis kodenya di subjudul ("biru naik, merah turun").
+- Data yang terus naik tanpa pusat alami (harapan hidup, cakupan imunisasi) paling jujur diwarnai **perubahan
+  tahunan**: kenaikan biasa biru pucat, perlambatan nyaris putih, jatuh merah, pemulihan biru tua.
+- **Satu titik per tahun**, masing-masing dengan cincin tinta tipis (`Grafik.deret`). Kepadatan titik itulah yang
+  membuat satu frame bercerita; garis polos tanpa titik terlihat seperti grafik kantor.
 - **Jujur lebih penting dari dramatis**: nilai dekat acuan tetap pucat. Jangan meregangkan ramp agar perubahan
   terlihat lebih besar.
 - Dua mata pensil punya arti: **biru = kenangan dan catatan manusia, merah = rekor dan peringatan**. Pergantian mata
@@ -43,25 +52,31 @@ Bukan dasbor (satu ide sekali waktu), bukan presentasi dengan grafik, dan tidak 
 
 ## 4. Huruf dan teks
 
-- Keterangan narasi gaya `dataviz`: serif tinta di pita kertas, kata kunci merah miring, di bawah plot.
-- Judul grafik serif di dunia (`dv.judul`), di atas plot. Angka tik memakai huruf mono kecil.
-- Catatan memakai tulisan tangan (`tangan.ttf`), biru atau merah, ditulis dari kiri ke kanan dengan pensil menari.
-  Garis penunjuk bergoyang dan berakhir dengan lingkaran **terbuka** di sekitar tanda.
+- Keterangan narasi gaya `dataviz`: serif tinta langsung di kertas (pitanya sewarna kertas), kata kunci merah
+  miring, di 20 % bawah.
+- Judul grafik serif TEBAL dan BESAR di dunia (`dv.judul(..., sub=)`, ±5–6 % tinggi bingkai utuh), subjudul mono abu
+  dua baris (apa yang diukur; kode warna). Subjudul harus pendek: bingkai dekat di kanan tidak boleh memotongnya.
+- Ukuran untuk portrait (plot 0,165 m): angka tik 0,006 abu (#6e665c), catatan 0,0078–0,0105, judul 0,019.
+- Catatan memakai tulisan tangan **per huruf** (`teks_tangan`: putaran ±1,7°, garis dasar ±2,5 %, ukuran ±3 %,
+  baris miring −1,5°), biru atau merah, ditulis dari kiri ke kanan dengan pensil menari. Coretan kecil di ujungnya
+  (`coret='ombak'/'hati'/'bintang'`). Garis penunjuk bergoyang dan berakhir dengan lingkaran **terbuka**.
 - Waktu baca: keterangan ≥ max(1,8 dtk, ucapan + 0,6). Catatan bertahan sampai akhir (ia menjadi "ingatan" di kertas).
 
 ## 5. Kualitas gerak
 
-- **Ritme data adalah ritme video.** Garis tiba di setiap tahun tepat pada waktunya (`garis_data(data, waktu)`).
-  Percepat dengan memadatkan tahun per detik, perlambat untuk tahun penting (satu tanda per kata).
+- **Ritme data adalah ritme video.** Garis tiba di setiap tahun tepat pada waktunya (`deret(data, waktu, ...)`).
+  Mulai satu titik per ketukan, lalu makin rapat (percepatan), dan melambat untuk tahun penting (satu tanda per
+  kata).
 - Pensil berakting: terangkat sebelum menyentuh, mendarat, lalu memantul kecil. Ia menari di tinggi-x saat menulis,
   dan pergi di akhir (`pensil_keluar`) untuk menyerahkan cerita ke penonton.
-- Tanda mendarat dengan pop kecil dan riak tipis. Tidak ada pudar ke kosong; transisinya adalah operasi grafik.
+- Tanda mendarat dengan pop ×1,5 (0,25 dtk) dan riak tipis (riak hanya untuk tanda penting). Tidak ada pudar ke kosong; transisinya adalah operasi grafik.
 - Tidak ada goyang hidup pada tanda data (`hidup` mati), karena data tidak bergoyang.
 
 ## 6. Tata bahasa kamera
 
-Kamera 2D di atas satu lembar kertas (`dv.kamera(t, cx, cy, tinggi)`). Tinggi bingkai yang terlihat ≈
-tinggi × 36 / lens; `dv.tinggi_untuk(m)` menghitung kebalikannya.
+Kamera 2D di atas satu lembar kertas (`dv.kamera(t, cx, cy, tinggi)`), rotasinya dikunci langsung (tanpa
+track-to, jadi tidak pernah terpelintir saat melihat lurus ke bawah). `dv.tinggi_lebar(m)` = tinggi kamera agar `m`
+meter memenuhi lebar bingkai; `dv.bingkai(h)` = (lebar, tinggi) yang terlihat.
 
 | Gerak | Makna | Bisa untuk |
 |---|---|---|
@@ -71,16 +86,23 @@ tinggi × 36 / lens; `dv.tinggi_untuk(m)` menghitung kebalikannya.
 | Dorong cepat | kejutan, garis patah | pencilan; jatuh |
 | Gambaran utuh | pola sebelum atau sesudah kasus | ringkasan; skala |
 | Tahan di satu tanda, lalu mundur | bagian di dalam keseluruhan | putusan |
+| **Kamera rendah** menyapu kertas, DOF nyata (`kamera_rendah`) | garis menjadi lanskap; naik-turun terasa | lembah dan puncak; "bisa jatuh" |
 
-Kamera tidak lebih dekat dari tinggi 0,16 m, karena pensil (17,5 cm) akan menutup layar. Subjek berada di atas pita
-keterangan (20% bawah).
+Aturan framing:
+- **Gambaran utuh: plot mengisi ±85 % lebar bingkai** (portrait: plot tinggi, bukan lebar). Judul di atas, di
+  bawah logo; label sumbu x tepat di atas pita keterangan.
+- Bingkai dekat paling sempit 0,042 m (pembuka); tracking 0,10–0,13 m, tanda terbaru di 60 % lebar.
+- Subjek berada di atas pita keterangan (20 % bawah). Bingkai dekat tidak memotong judul/subjudul di tepi atas.
+- Kamera rendah: tinggi 2–3 cm, jarak 6–7 cm, f/36–40 (lebih kecil dari itu, semua buram karena skala makro).
+- Kunci kamera memakai handle AUTO_CLAMPED: tidak melambung lewat batas (gambaran utuh tetap presisi).
 
 ## 7. Palet suara
 
-- **Sonifikasi**: `sn.bunyi(t, 'plonk@<semiton>')`, dengan nada dari `nada_dari(v, rentang)` pada tangga pentatonik.
-  Tanda penting bernada jelas; titik di sepanjang garis lebih pelan (0,2).
+- **Sonifikasi**: SETIAP titik bernada (`deret(..., nada=)` → `plonk@<semiton>`), nada dari `nada_dari(v, rentang)`
+  pada tangga pentatonik. Tanda penting 0,45; titik biasa 0,2. Saat tahun dipercepat, nada merapat menjadi arpeggio
+  naik: tren terdengar sebelum terbaca.
 - **Efek**: gores pensil untuk tulisan dan penunjuk; desis untuk sumbu; tik saat mata pensil berganti.
-- **Suasana**: ruang (otomatis). **Musik**: ringan dan pelan (−10 dB), karena nada data adalah musiknya.
+- **Suasana**: ruang (otomatis). **Musik**: ringan dan pelan (−13 dB), karena nada data adalah musiknya.
 - **Hening** sebelum tanda penentu (`"hening": ["s05"]`). Bunyi pertama sesudahnya adalah tanda itu.
 
 ## 8. Jurus khas
@@ -93,8 +115,12 @@ keterangan (20% bawah).
   krisis; lonjakan harga.
 - **Kurung selisih.** Garis acuan putus-putus dan kurung dengan "+18 tahun". Cocok untuk: kesenjangan kota-desa;
   target vs capaian.
-- **Sel kosong berikutnya.** Kotak putus-putus untuk nilai yang belum diketahui. Cocok untuk: target 2030; hasil
-  survei tahun depan.
+- **Sel kosong berikutnya** (`Grafik.sel_kosong`). Kolom putus-putus untuk nilai yang belum diketahui, dengan
+  catatan "2025 ?". Cocok untuk: target 2030; hasil survei tahun depan; penutup yang membuka pertanyaan.
+- **Kamera rendah** (jurus Blender, `kamera_rendah`). Kamera menukik dan berputar sampai 2–3 cm di atas kertas,
+  melihat sepanjang deret; titik-titik menjadi jalan, catatan berbaring di kertas, kejauhan lebur oleh DOF.
+  Mesin 2D tidak bisa membuatnya. Cocok untuk: "naik-turunnya terasa"; jalan panjang menuju target; puncak
+  wabah dilihat dari lembahnya.
 - **Skala bergeser** (belum ada fungsinya): satu nilai → deret → rekor yang lebih panjang.
 
 ## 9. Jebakan medium
@@ -104,15 +130,20 @@ keterangan (20% bawah).
 - Catatan bertabrakan dengan data yang datang belakangan → taruh di sisi kosong, rencanakan tempatnya di rancangan.
 - Pensil menutupi tanda baru → kamera sedikit ke kiri dari pensil (tanda terbaru ±60% lebar).
 - Rotasi di `sn.grup`/`sn.kotak` memakai **derajat**, bukan radian.
-- Titik terlalu besar di dekat kamera terlihat seperti molekul → `r` 0,0022–0,0034 dan kamera ≥ 0,18 m.
+- Titik per tahun saling menempel → `r` ≈ 0,45 × jarak antartahun (0,00125 untuk 2,75 mm/tahun).
+- Kertas abu-abu atau kuning kusam → jangan menimpa view transform Standard dan cahaya di `setup_cahaya`.
+- Warna kotak di scene Final (VSE) diubah ke linear: untuk menyamai kertas #f3eee3 terender, pakai #faf7f2.
+- Plot kecil di gambaran utuh → hitung kamera dengan `tinggi_lebar(lebar_plot / 0,85)`, jangan menebak tinggi.
+- Pensil menutupi catatan saat menulis memang wajar; tetapi sesudahnya kamera bergeser ke kiri pensil.
 
 ## 10. Mesin
 
 - `scripts/dataviz.py` (`dv` di adegan):
-  - grafik: `kertas`, `Grafik` (`p`, `sumbu_x`, `sumbu_y`, `garis_data`, `titik`, `batang`);
-  - tulisan: `catatan`, `penunjuk`, `judul`, `teks`, `tulis_pada`;
+  - grafik: `kertas`, `Grafik` (`p`, `sumbu_x`, `sumbu_y`, `deret`, `garis_data`, `titik`, `batang`, `sel_kosong`);
+  - tulisan: `catatan`, `teks_tangan`, `coretan`, `penunjuk`, `judul(sub=)`, `teks`, `tulis_pada`;
   - pensil: `pensil`, `pensil_ganti`, `pensil_keluar`;
-  - kamera dan warna: `kamera`, `tinggi_untuk`, `warna_nilai`, `nada_dari`.
+  - kamera dan warna: `kamera`, `kamera_rendah`, `tinggi_lebar`, `bingkai`, `tinggi_untuk`, `warna_nilai`,
+    `nada_dari`.
 
   `selesai()` dipanggil otomatis oleh build.
 - Contoh: `assets/contoh-dataviz/` (harapan hidup Indonesia 1970–2024, Bank Dunia).
