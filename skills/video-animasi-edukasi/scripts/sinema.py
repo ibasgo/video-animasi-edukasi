@@ -130,6 +130,9 @@ def setup(film, latar='#120d0a', terang_latar=1.0, sampel=None):
         _setup_termal(sc, cd, w, film)
     if film.cfg.get('gaya') == 'dataviz':
         _setup_dataviz(sc, cd, w, film)
+    if film.cfg.get('gaya') == 'dossier':
+        import dossier
+        dossier.setup(sc, cd, w, film)
     return film
 
 
@@ -1314,6 +1317,37 @@ def _token(kapsi):
     return out
 
 
+def _selaras_kata(tok, waktu, kata, a0, ad):
+    """Waktu tiap token kapsi diselaraskan ke waktu kata yang diucapkan (timing.json) bila teksnya cocok;
+    token yang tidak cocok (mis. '1906' vs 'sembilan belas nol enam') diinterpolasi di antara jangkar."""
+    norm = lambda s: ''.join(ch for ch in s.lower() if ch.isalnum())
+    jangkar, j = {}, 0
+    for i, (w, _) in enumerate(tok):
+        k = norm(w)
+        if not k:
+            continue
+        for jj in range(j, min(j + 8, len(kata))):
+            if norm(kata[jj]['text']) == k:
+                jangkar[i] = kata[jj]['start'] - 0.05; j = jj + 1
+                break
+    if not jangkar:
+        return waktu
+    ref = [a0 - 0.05] + list(waktu) + [a0 + ad]           # indeks geser +1
+    tj = {0: a0 - 0.05, len(tok) + 1: a0 + ad}
+    tj.update({i + 1: t for i, t in jangkar.items()})
+    kunci = sorted(tj)
+    hasil = []
+    for i in range(1, len(tok) + 1):
+        if i in tj:
+            hasil.append(tj[i]); continue
+        p = max(k for k in kunci if k < i); n = min(k for k in kunci if k > i)
+        u = (ref[i] - ref[p]) / max(1e-6, ref[n] - ref[p])
+        hasil.append(tj[p] + u * (tj[n] - tj[p]))
+    for i in range(1, len(hasil)):
+        hasil[i] = max(hasil[i], hasil[i - 1])
+    return hasil
+
+
 def _png(path, px):
     H, W = px.shape[:2]
     img = bpy.data.images.new('tmp_png', W, H, alpha=True)
@@ -1381,6 +1415,10 @@ GAYA_KAPSI = {
                         kapital=True, kiri=0.09),
     # keterangan gambar (dataviz): serif tinta di pita kertas, kata kunci merah pensil, di bawah plot.
     # kotak '#faf7f2' (VSE mengubahnya ke linear) terender = warna kertas #f3eee3: pita menyatu dengan kertas.
+    # bar keterangan berkas (dossier): pil tinta navy, teks warna kertas, kata kunci kuning sorot. Warna VSE diubah ke
+    # linear, jadi nilai di sini sudah dinaikkan agar terender navy #1d2747 / kertas #f3e9d2 / kuning #f2c230.
+    'dossier': dict(font=DIN, font_sorot=DIN, ukuran=0.048, rata='CENTER', y=0.835, maks=0.8, baris=2,
+                    warna='#faf5eb', sorot='#f9e378', kotak='#5e6e8f', bayang=False, maks_kata=6, spasi=1.3),
     'dataviz': dict(font=SERIF, font_sorot=SERIF_I, ukuran=0.044, rata='LEFT', y=0.8, maks=0.8, baris=2,
                     warna='#2b2723', sorot='#a8283a', kotak='#faf7f2', bayang=False, maks_kata=8, spasi=1.2,
                     kiri=0.08),
@@ -1441,6 +1479,7 @@ def _kapsi(se, film, cfg, timing, gaya, ch_base=10):
         tot = sum(bobot); waktu, acc = [], 0.0
         for b in bobot:
             waktu.append(a0 + ad * acc / tot - 0.05); acc += b
+        waktu = _selaras_kata(tok, waktu, sd.get('words') or [], a0, ad)
         # potong jadi chunk -> baris -> kata (x relatif baris)
         chunks, cur, line, x = [], [], 0, 0.0
         for i, (w, sor) in enumerate(tok):
@@ -1483,6 +1522,8 @@ def _kapsi(se, film, cfg, timing, gaya, ch_base=10):
                 fk0, fk1 = film.f(max(0, waktu[ck[0][0]] - 0.1)), film.f(t_end)
                 for b in range(nb):
                     ws = [c for c in ck if c[4] == b]
+                    if ws:      # kotak baris berikutnya muncul bersama kata pertamanya, bukan kosong lebih dulu
+                        fk0 = max(fk0, film.f(max(0, waktu[ws[0][0]] - 0.1)))
                     if fk1 <= fk0 or not ws:
                         continue
                     kb = _teks_strip(se, f'kotak{n:04d}_{b}', (' ' * max(1, round(g.get('spasi', 1.0)))).join(c[1] for c in ws), g['font'], fs, ws[0][3],
@@ -1760,7 +1801,7 @@ def _merek(fin, se, film, cfg, ch):
     import json as _json
     mk_ = _json.load(open(mj))
     W, H = film.res
-    terang = (cfg.get('gaya') == 'komik' and cfg.get('halaman', True)) or cfg.get('gaya') == 'dataviz'   # krem: logo pekat
+    terang = (cfg.get('gaya') == 'komik' and cfg.get('halaman', True)) or cfg.get('gaya') in ('dataviz', 'dossier')   # krem: logo pekat
     lp = os.path.join(MEREK_DIR, mk_['logo'] if terang else mk_.get('logo_terang', mk_['logo']))
     if not os.path.exists(lp):
         print('[sinema] PERINGATAN: logo tidak ditemukan:', lp); return
@@ -1839,8 +1880,8 @@ def final(film, cfg, timing, proj):
         ch += 1
     komik = cfg.get('gaya') == 'komik'
     halaman = komik and cfg.get('halaman', True)
-    nk = mulus_kamera() if cfg.get('kamera_mulus', True) else 0
-    nh = hidupkan(cfg.get('kuat_hidup', 1.0)) if cfg.get('hidup', cfg.get('gaya') not in ('sinema', 'dataviz')) else 0
+    nk = mulus_kamera() if cfg.get('kamera_mulus', cfg.get('gaya') != 'dossier') else 0
+    nh = hidupkan(cfg.get('kuat_hidup', 1.0)) if cfg.get('hidup', cfg.get('gaya') not in ('sinema', 'dataviz', 'dossier')) else 0
     print(f'[sinema] kamera mulus ({nk} segmen diam didorong), {nh} benda diberi gerak hidup')
     if komik:
         _stabilkan_komik(dio)
@@ -1853,7 +1894,7 @@ def final(film, cfg, timing, proj):
         st.frame_final_duration = dio.frame_end
         st.blend_type = 'ALPHA_OVER'
         ch += 1
-    if not halaman and cfg.get('gaya') != 'dataviz':
+    if not halaman and cfg.get('gaya') not in ('dataviz', 'dossier'):
         vpath = os.path.join(proj, 'vinyet.png')
         _vinyet(vpath, W, H, *((0.45, 0.25, 0.7) if iso else ()))
         vi = se.strips.new_image('vinyet', vpath, ch, 1)
@@ -1872,7 +1913,7 @@ def final(film, cfg, timing, proj):
         _hud_termal(se, film, cfg, timing, proj, 50)
     bawaan = ('kotak-noir-halaman' if halaman else 'kotak-komik') if komik else \
         ('termal' if termal else ('tebal-bawah' if iso else
-                                  ('dataviz' if cfg.get('gaya') == 'dataviz' else 'serif-kiri-atas')))
+                                  (cfg.get('gaya') if cfg.get('gaya') in ('dataviz', 'dossier') else 'serif-kiri-atas')))
     n = _kapsi(se, film, cfg, timing, cfg.get('gaya_kapsi', bawaan), ch_base=max(20, ch + 7) if komik else 10)
     _merek(fin, se, film, cfg, max(ch_kapsi_maks(se) + 1, 60))
     try:

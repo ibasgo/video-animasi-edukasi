@@ -132,6 +132,29 @@ def sintesis(jenis, nada=0):
         y = _saring(_RNG.standard_normal(n), 1800 * k, 6500 * k)
         mod = np.abs(np.sin(2 * np.pi * (9 + 3 * np.sin(2 * np.pi * 1.3 * t)) * t)) ** 1.5
         return _norm(y * mod * _env(n, 0.02, 0.6, 2.5), 0.12)
+    if jenis == 'cap':             # cap karet menghantam: dentum bernada turun + klik kayu (+ derak kertas)
+        d = 0.9; t = _t(d); n = len(t)
+        f = 55 * k + 140 * k * np.exp(-t * 26)
+        sub = np.sin(2 * np.pi * np.cumsum(f) / SR) * _env(n, 0.001, 0.32, 6)
+        klik = _saring(_RNG.standard_normal(n), 900, 5000) * _env(n, 0.0005, 0.03, 6)
+        derak = _saring(_RNG.standard_normal(n), 2000, 9000) * _env(n, 0.002, 0.18, 4) * 0.25
+        return _norm(sub + 0.7 * klik + derak, 0.75)
+    if jenis == 'jepret':          # rana kamera: dua klik mekanis + desis pendek
+        d = 0.28; t = _t(d); n = len(t)
+        y = _saring(_RNG.standard_normal(n), 1500 * k, 8000) * _env(n, 0.0005, 0.02, 6)
+        b = int(0.09 * SR)
+        y[b:] += 0.8 * _saring(_RNG.standard_normal(n - b), 1200 * k, 7000) * _env(n - b, 0.0005, 0.03, 6)
+        return _norm(y, 0.35)
+    if jenis == 'kertas':          # kertas/berkas digeser: derau lebar berselubung lembut
+        d = 0.45; t = _t(d); n = len(t)
+        y = _saring(_RNG.standard_normal(n), 700 * k, 6000)
+        e = np.sin(np.pi * np.linspace(0, 1, n)) ** 1.4 * (0.7 + 0.3 * np.abs(np.sin(2 * np.pi * 23 * t)))
+        return _norm(y * e, 0.16)
+    if jenis == 'ketik':           # tuts mesin tik: klik logam pendek
+        d = 0.07; t = _t(d); n = len(t)
+        y = _saring(_RNG.standard_normal(n), 1800 * k, 9000) * _env(n, 0.0003, 0.012, 6)
+        y += 0.4 * np.sin(2 * np.pi * 2600 * k * t) * _env(n, 0.0003, 0.01, 6)
+        return _norm(y, 0.13)
     raise ValueError(f'jenis efek tidak dikenal: {jenis}')
 
 
@@ -175,11 +198,11 @@ def suasana(nama, n):
     return out
 
 
-SUASANA_GAYA = {'dataviz': 'ruang', 'komik': 'hujan+detak', 'termal': 'mesin', 'isometrik': 'ruang', 'sinema': 'ruang'}
+SUASANA_GAYA = {'dataviz': 'ruang', 'dossier': 'ruang', 'komik': 'hujan+detak', 'termal': 'mesin', 'isometrik': 'ruang', 'sinema': 'ruang'}
 
 
 # prioritas (tinggi menang) dan jarak minimum ke efek lain (detik)
-PRIORITAS = {'manual': 9, 'gores': 2, 'plonk': 3, 'boom': 7, 'impact': 6, 'riser': 6, 'stinger': 5, 'whoosh': 4, 'ding': 4,
+PRIORITAS = {'manual': 9, 'cap': 8, 'jepret': 5, 'kertas': 2, 'ketik': 1, 'gores': 2, 'plonk': 3, 'boom': 7, 'impact': 6, 'riser': 6, 'stinger': 5, 'whoosh': 4, 'ding': 4,
              'desis': 2, 'tik': 2, 'pop': 1}
 GESER = {'riser': -1.6, 'whoosh': -0.25, 'desis': -0.45}   # puncak bunyi jatuh tepat di kejadian
 

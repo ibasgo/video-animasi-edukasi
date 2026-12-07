@@ -26,6 +26,7 @@ DETIK_PER_FRAME = {
     'isometrik': {'draf': 0.21, 'cepat': 0.52, 'penuh': 1.13, 'ultra': 2.4},
     'komik':     {'draf': 0.25, 'cepat': 0.53, 'penuh': 0.96, 'ultra': 1.65},
     'dataviz':   {'draf': 0.2, 'cepat': 0.45, 'penuh': 1.0, 'ultra': 2.0},    # perkiraan awal
+    'dossier':   {'draf': 0.15, 'cepat': 0.3, 'penuh': 0.6, 'ultra': 1.2},     # perkiraan: datar, ortografis
     'termal':    {'draf': 0.2, 'cepat': 0.45, 'penuh': 0.9, 'ultra': 1.7},    # perkiraan awal
     'datar':     {'draf': 0.1, 'cepat': 0.35, 'penuh': 0.6, 'ultra': 1.1},     # perkiraan, belum diukur
 }

@@ -59,7 +59,7 @@ Kolom **Kesehatan/data**: ★★★ = sangat cocok untuk topik kesehatan masyara
 | swiss-motion | grid tipografi, satu warna sinyal | ★★ | angka kunci |
 | bauhaus-shapes | lingkaran-persegi-segitiga, luas = jumlah | ★★ | proporsi |
 | instruction-manual | buku manual perakitan isometrik garis hitam | ★★★ | cara pakai masker, P3K |
-| halftone-dossier | berkas kasus cetak retro, cap, foto tersangka | ★★★ | dekat `komik-noir` |
+| halftone-dossier | berkas kasus cetak retro, cap, foto tersangka | ★★★ | **siap** (`"gaya": "dossier"`, `references/gaya/dossier.md`) |
 | manga-panels | halaman manga bergerak, panel dibuka per ketukan | ★★ | butuh gambar ilustrasi |
 | comic-history | negara sebagai boneka kertas berpaku di peta | ★★ | sejarah wabah antarnegara |
 | pixel-rpg | game RPG 90-an 320×180, kotak teks, menu | ★★ | tubuh melawan penyakit |
