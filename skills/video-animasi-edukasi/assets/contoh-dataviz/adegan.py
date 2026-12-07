@@ -59,7 +59,7 @@ T = G.deret([(x, D[x]) for x in TH], [waktu[x] for x in TH], WARNA, NADA, r=0.00
 
 # ------------------------------------------------------------------ s03: tsunami (pensil merah)
 dv.pensil_ganti(w('s03', 'dua') - 0.05, dv.MERAH)
-dv.catatan('2004: tsunami Aceh', (0.093, 0.108), w('s03', 'Tsunami'), ke=pt(2004), warna=dv.MERAH,
+dv.catatan('2004: tsunami Aceh', (0.056, 0.108), w('s03', 'Tsunami'), ke=pt(2004), warna=dv.MERAH,
            coret='ombak')
 
 # ------------------------------------------------------------------ s04: bangkit, 70 tahun (pensil biru)
@@ -128,8 +128,8 @@ ikut(2002, waktu[2002] + 0.3, 0.13)
 # s03: dorong cepat ke tsunami, lalu catatan
 ikut(2003, w('s03', 'empat') - 0.15, 0.12)
 ikut(2004, w('s03', 'empat') + 0.12, 0.085, 0.45, 0.62)
-K(w('s03', 'Tsunami') + 0.3, 0.122, 0.125, dv.tinggi_lebar(0.09))
-K(w('s03', 'saja') + 0.2, 0.12, 0.13, dv.tinggi_lebar(0.095))
+K(w('s03', 'Tsunami') + 0.3, 0.1, 0.125, dv.tinggi_lebar(0.09))
+K(w('s03', 'saja') + 0.2, 0.102, 0.13, dv.tinggi_lebar(0.095))
 # s04: naik lagi, ikuti pensil sampai 70
 ikut(2008, w('s04', 'naik') + 0.4, 0.11)
 ikut(2019, w('s04', 'tahun'), 0.1, 0.62, 0.6)
@@ -137,8 +137,8 @@ K(w('s04', 'belas') + 0.3, 0.115, 0.15, dv.tinggi_lebar(0.095))
 # s05 (sesudah hening): dorong cepat ke pandemi, lalu catatan
 K(w('s05', 'pandemi'), 0.125, 0.165, dv.tinggi_lebar(0.1))
 ikut(2020, w('s05', 'Dua') + 0.1, 0.075, 0.55, 0.55)
-K(w('s05', 'garisnya') + 0.3, 0.12, 0.12, dv.tinggi_lebar(0.105))
-K(w('s05', 'tahun', 2) + 0.4, 0.121, 0.121, dv.tinggi_lebar(0.103))
+K(w('s05', 'garisnya') + 0.3, 0.106, 0.12, dv.tinggi_lebar(0.105))
+K(w('s05', 'tahun', 2) + 0.4, 0.107, 0.121, dv.tinggi_lebar(0.103))
 # s06: sekarang 71 (dekat), lalu mundur ke gambaran utuh untuk +18 tahun
 ikut(2022, w('s06', 'Sekarang') + 0.1, 0.08, 0.5, 0.55)
 ikut(2024, w('s06', 'tahun'), 0.085, 0.45, 0.55)
