@@ -116,6 +116,9 @@ Sampaikan ke pengguna:
 - Perkiraan waktu render di Apple M4 sekitar 0,35 detik per frame pada 1080p/30fps, atau sekitar
   15–20 menit untuk video 90 detik.
 - Sertakan juga judul YouTube, deskripsi (ringkasan, sumber, tagar), dan `subtitle.srt` untuk diunggah.
+- Siapkan berkas unggah di folder proyek: `caption.txt` (salin-tempel: pembuka, ringkasan, sumber, label suara AI,
+  ajakan, tagar), `alt-text.txt`, dan `sampul.jpg` (`scripts/sampul.py`: frame tanpa kapsi + judul pemancing di
+  zona potong 4:5, y ±0,25 dari bawah).
 
 Jika pengguna membuka `scene.blend` di Blender dengan add-on MCP aktif, konektor Blender
 (`mcp__Blender__*`) bisa dipakai untuk melihat atau menyunting adegan secara langsung. Ini opsional.
