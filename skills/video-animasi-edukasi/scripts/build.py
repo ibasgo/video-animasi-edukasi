@@ -26,7 +26,7 @@ import motionkit as mk
 
 cfg = json.load(open(os.path.join(proj, 'naskah.json')))
 timing = json.load(open(os.path.join(proj, 'timing.json')))
-SINEMA = cfg.get('gaya') in ('sinema', 'isometrik', 'komik')   # 3D: diorama / isometrik teknis
+SINEMA = cfg.get('gaya') in ('sinema', 'isometrik', 'komik', 'termal')   # 3D: diorama / isometrik teknis
 sn = None
 if SINEMA:
     import sinema as sn
@@ -78,7 +78,7 @@ try:   # narasi + efek bunyi + musik + suasana -> satu trek ternormalisasi (buny
         campuran, info = bunyi.campur(proj, cfg, timing, kej)
         ef = info.get('efek', [])
         print(f"[build] audio dicampur: {len(ef)} efek ({len(ef) / (film.total / 60):.1f}/menit), "
-              f"musik: {info.get('musik', 'tidak ada')}, LUFS {info['lufs_akhir']}")
+              f"musik: {info.get('musik', 'tidak ada')}, suasana: {info.get('suasana', 'tidak ada')}, LUFS {info['lufs_akhir']}")
         print("[build] efek:", ', '.join(f'{t}s {j}' for t, j in ef))
 except Exception as e:
     print(f"[build] PERINGATAN: pencampuran audio gagal ({e}); memakai narasi saja")

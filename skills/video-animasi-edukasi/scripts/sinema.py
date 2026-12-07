@@ -126,7 +126,136 @@ def setup(film, latar='#120d0a', terang_latar=1.0, sampel=None):
     _komposit(sc)
     if film.cfg.get('gaya') == 'komik':
         _setup_komik(sc, cd, w, film)
+    if film.cfg.get('gaya') == 'termal':
+        _setup_termal(sc, cd, w, film)
     return film
+
+
+# ================================================================ gaya kamera termal
+# palet "iron" kamera termal: hitam-ungu (dingin) -> magenta -> merah-oranye -> kuning -> putih (panas)
+PALET_BESI = [(0.0, '#06020f'), (0.16, '#24095f'), (0.36, '#7e0f9c'), (0.56, '#d8332f'), (0.74, '#ff8a00'),
+              (0.9, '#ffd21a'), (1.0, '#fff8dc')]
+
+
+def _rentang_termal():
+    t = FILM.cfg.get('termal', {})
+    return float(t.get('min', 20.0)), float(t.get('maks', 62.0))
+
+
+def warna_suhu(suhu):
+    """Warna palet besi (linear RGBA) untuk suhu °C pada rentang naskah "termal": {"min", "maks"}."""
+    a, b = _rentang_termal()
+    x = min(1.0, max(0.0, (suhu - a) / (b - a)))
+    for (x0, c0), (x1, c1) in zip(PALET_BESI, PALET_BESI[1:]):
+        if x <= x1:
+            k = (x - x0) / (x1 - x0)
+            p, q = hex2lin(c0), hex2lin(c1)
+            return tuple(p[i] + (q[i] - p[i]) * k for i in range(3)) + (1.0,)
+    return hex2lin(PALET_BESI[-1][1])
+
+
+def _setup_termal(sc, cd, w, film):
+    """Kamera termal: semua benda memancarkan warna sesuai suhunya (bahan_termal), tanpa DOF, sedikit pendar."""
+    sc.view_settings.view_transform = 'Standard'
+    try:
+        sc.view_settings.look = 'None'
+    except Exception:
+        pass
+    cd.dof.use_dof = False
+    a, b = _rentang_termal()
+    try:
+        bg = w.node_tree.nodes['Background']
+        bg.inputs[0].default_value = warna_suhu(film.cfg.get('termal', {}).get('latar', a + 1))
+        bg.inputs[1].default_value = 1.0
+    except Exception:
+        pass
+    film.termal = True
+
+
+def bahan_termal(suhu, variasi=0.8, tepi=-2.5, skala=4.0, nama=None):
+    """Bahan kamera termal: warna dari suhu (°C), bukan dari cahaya. variasi = belang acak ±°C (tekstur),
+    tepi = beda suhu di sisi yang menyamping (bentuk tetap terbaca). Ubah suhu dengan sn.ubah_suhu(m, t, ke)."""
+    a, b = _rentang_termal()
+    m = bpy.data.materials.new(nama or f'termal_{suhu}')
+    nt = m.node_tree; N = nt.nodes; L = nt.links
+    for n in list(N):
+        N.remove(n)
+    out = N.new('ShaderNodeOutputMaterial')
+    val = N.new('ShaderNodeValue'); val.name = 'suhu'; val.outputs[0].default_value = suhu
+    tc = N.new('ShaderNodeTexCoord')
+    nz = N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = skala
+    nz.inputs['Detail'].default_value = 3.0
+    L.new(tc.outputs['Object'], nz.inputs['Vector'])
+    lw = N.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.35
+    def mth(op, x, y):
+        n = N.new('ShaderNodeMath'); n.operation = op
+        for i, v in enumerate((x, y)):
+            if isinstance(v, (int, float)):
+                n.inputs[i].default_value = v
+            else:
+                L.new(v, n.inputs[i])
+        return n.outputs[0]
+    acak = mth('MULTIPLY', mth('SUBTRACT', nz.outputs['Fac'], 0.5), 2 * variasi)
+    T = mth('ADD', mth('ADD', val.outputs[0], acak), mth('MULTIPLY', lw.outputs['Facing'], tepi))
+    derau = (FILM.cfg.get('termal') or {}).get('derau', 0.25) if FILM is not None else 0.25
+    if derau:
+        # derau sensor: butir kasar seukuran piksel detektor (±320 kolom), berganti tiap frame (bukan gradasi CG mulus)
+        vm = N.new('ShaderNodeVectorMath'); vm.operation = 'MULTIPLY'
+        rw, rh = FILM.res if FILM is not None else (1080, 1920)
+        vm.inputs[1].default_value = (320.0 * rw / max(rw, rh), 320.0 * rh / max(rw, rh), 1.0)
+        L.new(tc.outputs['Window'], vm.inputs[0])
+        fl = N.new('ShaderNodeVectorMath'); fl.operation = 'FLOOR'; L.new(vm.outputs[0], fl.inputs[0])
+        wn = N.new('ShaderNodeTexWhiteNoise'); wn.noise_dimensions = '4D'
+        L.new(fl.outputs[0], wn.inputs['Vector'])
+        d = wn.inputs['W'].driver_add('default_value').driver
+        d.type = 'SCRIPTED'; d.expression = 'frame'
+        T = mth('ADD', T, mth('MULTIPLY', mth('SUBTRACT', wn.outputs['Value'], 0.5), 2 * derau))
+    mr = N.new('ShaderNodeMapRange'); mr.clamp = True
+    mr.inputs['From Min'].default_value, mr.inputs['From Max'].default_value = a, b
+    L.new(T, mr.inputs['Value'])
+    ramp = N.new('ShaderNodeValToRGB')
+    el = ramp.color_ramp.elements
+    el[0].position, el[0].color = PALET_BESI[0][0], hex2lin(PALET_BESI[0][1])
+    el[1].position, el[1].color = PALET_BESI[-1][0], hex2lin(PALET_BESI[-1][1])
+    for x, c in PALET_BESI[1:-1]:
+        e = el.new(x); e.color = hex2lin(c)
+    L.new(mr.outputs['Result'], ramp.inputs['Fac'])
+    em = N.new('ShaderNodeEmission'); L.new(ramp.outputs['Color'], em.inputs['Color'])
+    L.new(em.outputs[0], out.inputs['Surface'])
+    m['a0'] = 1.0
+    m['suhu'] = suhu
+    return m
+
+
+def ubah_suhu(m, t, ke, dur=1.0):
+    """Suhu bahan termal naik/turun dari nilai sekarang ke `ke` °C dalam `dur` detik mulai t."""
+    s = m.node_tree.nodes['suhu'].outputs[0]
+    kf(s, 'default_value', t, m.get('suhu', s.default_value))
+    kf(s, 'default_value', t + dur, ke)
+    m['suhu'] = ke
+
+
+def _angka(nilai):
+    return f'{nilai:.1f}'.replace('.', ',')
+
+
+def bidik(pos, t, nilai, t_akhir=None, ukuran=0.1, parent=None, sisi=1):
+    """Titik bidik kamera termal (lingkaran + silang + angka °C), selalu menghadap kamera.
+    pos = titik dunia yang diukur; sisi=-1 menaruh angka di kiri."""
+    g = grup(pos, parent=parent, nama='bidik')
+    c = g.constraints.new('DAMPED_TRACK'); c.target = FILM.cam; c.track_axis = 'TRACK_Z'
+    putih = bahan_aksen('#ffffff')
+    r, tb = ukuran, ukuran * 0.06
+    garis(pts_lingkaran(r, 48), tb, putih, parent=g, tutup=True, nama='bidik_cincin')
+    for (x0, y0), (x1, y1) in (((-r * 0.35, 0), (r * 0.35, 0)), ((0, -r * 0.35), (0, r * 0.35))):
+        garis([(x0, y0, 0), (x1, y1, 0)], tb, putih, parent=g, nama='bidik_silang')
+    tx = teks3d(_angka(nilai) + ' °C', (sisi * r * 1.35, 0, 0), r * 0.9, putih, font=DIN,
+                rata='LEFT' if sisi > 0 else 'RIGHT', parent=g, nama='bidik_angka')
+    tumbuh(g, t, 0.25, _bunyi=False)
+    _catat(t, 'tik', 1.0)
+    if t_akhir:
+        susut(g, t_akhir, 0.2)
+    return g
 
 
 def _setup_komik(sc, cd, w, film):
@@ -327,6 +456,82 @@ def goyang_kamera(t0, t1, amp=0.006, periode=3.7):
             m = fc.modifiers.new('NOISE')
             m.scale, m.strength = periode * FILM.fps, amp * 2
             m.phase = fc.array_index * 13.7
+
+
+def mulus_kamera(dorong=0.06):
+    """Kamera tidak pernah berhenti: handle AUTO (kecepatan menerus melewati kunci, bukan melambat-berhenti di
+    tiap kunci) dan segmen yang nyaris diam diberi dorongan pelan ke titik lihat. Dipanggil otomatis oleh final()."""
+    import mathutils
+    cam, fok = FILM.cam, FILM.fokus
+    for ob in (cam, fok):
+        for fc in mk._fcurves(ob):
+            if fc.data_path == 'location':
+                kp = list(fc.keyframe_points)
+                for i, k in enumerate(kp):
+                    if k.interpolation == 'BEZIER':
+                        k.handle_left_type = k.handle_right_type = 'AUTO'
+                for i in range(1, len(kp)):        # potongan (dua kunci berdempet): jangan berayun melewati lompatan
+                    if kp[i].co[0] - kp[i - 1].co[0] <= 3:
+                        kp[i - 1].handle_left_type = 'VECTOR'
+                        kp[i].handle_left_type = kp[i].handle_right_type = 'VECTOR'
+                fc.update()
+    fcs = {fc.array_index: fc for fc in mk._fcurves(cam) if fc.data_path == 'location'}
+    ffs = {fc.array_index: fc for fc in mk._fcurves(fok) if fc.data_path == 'location'}
+    if len(fcs) < 3:
+        return 0
+    v = lambda d, f: mathutils.Vector([d[i].evaluate(f) if i in d else 0 for i in range(3)])
+    akhir = bpy.context.scene.frame_end
+    frames = sorted({round(k.co[0]) for fc in fcs.values() for k in fc.keyframe_points})
+    if frames[-1] < akhir - FILM.fps:          # setelah kunci terakhir kamera masih terus mendorong pelan
+        frames.append(akhir)
+        p = v(fcs, frames[-2])
+        for i in range(3):
+            fcs[i].keyframe_points.insert(akhir, p[i])
+    n = 0
+    for fa, fb in zip(frames, frames[1:]):
+        if fb - fa <= 3 or fb - fa < FILM.fps * 0.8:
+            continue
+        pa, pb = v(fcs, fa), v(fcs, fb)
+        tgt = v(ffs, fb) if len(ffs) == 3 else mathutils.Vector(fok.location)
+        jarak = (tgt - pb).length
+        if (pb - pa).length < 0.03 * jarak:
+            pb2 = pb + (tgt - pb) * dorong
+            for i in range(3):
+                for k in fcs[i].keyframe_points:
+                    if round(k.co[0]) == fb:
+                        k.co[1] = pb2[i]; k.handle_left_type = k.handle_right_type = 'AUTO'
+            n += 1
+    for fc in fcs.values():
+        fc.update()
+    return n
+
+
+def hidupkan(kuat=1.0, seed=3):
+    """Gerak hidup halus untuk benda yang muncul lewat tumbuh(): bergoyang dan naik-turun pelan sendiri
+    (modifier noise, menumpang di atas animasi yang ada). Dipanggil otomatis oleh final() (bukan untuk sinema)."""
+    rng = random.Random(seed)
+    n = 0
+    for o in list(bpy.data.objects):
+        if o.parent is not None or o.type in ('CAMERA', 'LIGHT') or o.name.startswith(('Fokus', 'Kamera')):
+            continue
+        fcs = list(mk._fcurves(o))
+        if not any(fc.data_path == 'scale' for fc in fcs):
+            continue
+        dims = [max(c.dimensions) for c in [o] + list(o.children_recursive) if hasattr(c, 'dimensions')]
+        ukuran = max(dims) if dims else 0.3
+        for path, idx, amp in (('rotation_euler', 2, math.radians(2.2) * kuat), ('location', 2, 0.012 * ukuran * kuat)):
+            fc = next((f for f in mk._fcurves(o) if f.data_path == path and f.array_index == idx), None)
+            if fc is None:
+                o.keyframe_insert(path, index=idx, frame=1)
+                fc = next((f for f in mk._fcurves(o) if f.data_path == path and f.array_index == idx), None)
+            if fc is None:
+                continue
+            m = fc.modifiers.new('NOISE')
+            m.scale = rng.uniform(1.6, 2.8) * FILM.fps
+            m.strength = amp * 2
+            m.phase = rng.uniform(0, 100)
+        n += 1
+    return n
 
 
 def kejadian_kamera():
@@ -680,6 +885,34 @@ def teks3d(isi, pos=(0, 0, 0), ukuran=0.1, m=None, font=SERIF, rata='CENTER', ro
     return o
 
 
+def label_layar(isi, t, t_akhir, y=-0.13, x=0.0, ukuran=0.042, teks='#141414', pelat=None, lebar_maks=0.36):
+    """Label yang MENEMPEL DI LAYAR (anak kamera, 1 m di depannya): tidak terpotong tepi panel dan tidak ikut
+    bergeser saat kamera meluncur. Untuk tahun, nama tempat/tokoh, cap. x, y dalam satuan tinggi bingkai/2 pada
+    lens 40 (y -0.13 = sepertiga bawah panel komik terkecil; batas aman |x| <= 0.2, |y| <= 0.2).
+    pelat: warna pelat di belakang teks (bawaan kuning KUNING), None = kuning; '' = tanpa pelat."""
+    cam = FILM.cam
+    perlu = max(1.5, len(isi) / 15 + 1.5)                 # waktu baca: huruf/15 + 1,5 detik
+    if t_akhir - t < perlu - 0.05:
+        print(f'[sinema] PERINGATAN: label "{isi}" tampil {t_akhir - t:.1f} dtk, perlu >= {perlu:.1f} dtk untuk dibaca')
+    bpy.context.scene.frame_set(FILM.f(t))
+    k = 40.0 / cam.data.lens
+    g = grup((x * k, y * k, -1.0), parent=cam, nama='label_layar')
+    tx = teks3d(isi, (0, 0, 0.002), ukuran * k, bahan_aksen(teks), font=DIN, parent=g, nama='label_teks')
+    bpy.context.view_layer.update()
+    w, h = tx.dimensions.x, tx.dimensions.y
+    if w > lebar_maks * k:
+        f = lebar_maks * k / w; tx.scale = (f, f, f); w, h = w * f, h * f
+    objs = [tx]
+    if pelat != '':
+        objs.append(kotak((w + 0.035 * k, h + 0.03 * k, 0.001), (0, 0, 0), bahan_aksen(pelat or KUNING),
+                          parent=g, pusat_bawah=False, nama='label_pelat'))
+    for o in objs:
+        o.visible_shadow = False
+    tumbuh(g, t, 0.3)
+    susut(g, t_akhir, 0.22)
+    return g
+
+
 # ================================================================ benda siap pakai
 def rumah3d(pos, w=0.12, d=0.1, h=0.1, dinding='#e9dfcf', atap='#8c4a3a', rot=0, parent=None,
             jendela='#ffc879', nyala=0.0, nama='rumah', cerobong=False):
@@ -787,6 +1020,8 @@ def ayun(o, t0, t1, amp=0.02, periode=2.4, sumbu=2):
 
 def gambar(o, t, dur=0.8, ease='CUBIC', arah='EASE_IN_OUT', mundur=False):
     """Garis/kurva tergambar dari ujung ke ujung (semua kurva dalam grup)."""
+    if not mundur:
+        _catat(t, 'gores', 0.7)
     kurva = [n for n in mk._tree(o) if n.type == 'CURVE']
     k = len(kurva)
     for i, c in enumerate(kurva):
@@ -1120,6 +1355,9 @@ GAYA_KAPSI = {
     'kotak-komik': dict(font=DIN, font_sorot=DIN, ukuran=0.046, rata='LEFT', y=0.07, maks=0.72, baris=3,
                         warna='#141414', sorot='#c8321e', kotak='#f2d16b', bayang=False, maks_kata=9, spasi=2.0,
                         kapital=True, kiri=0.09),
+    # teks tebal putih kiri atas, kata kunci kuning (kamera termal)
+    'termal': dict(font=DIN, font_sorot=DIN, ukuran=0.05, rata='LEFT', y=0.105, maks=0.8, baris=2,
+                   warna='#ffffff', sorot='#ffd84a', maks_kata=6, spasi=1.4, kiri=0.11),
     # kotak narasi krem bergaris kuning di pojok kiri atas panel aktif (halaman komik-noir multi-panel)
     'kotak-noir': dict(font=MONO, font_sorot=MONO, ukuran=0.036, rata='LEFT', y=0.25, maks=0.7, baris=3,
                        warna='#151515', sorot='#b07800', kotak='#f6f1e7', bilah='#f2b705', bayang=False,
@@ -1149,7 +1387,7 @@ def _teks_strip(se, nama, teks, font_path, fs, x, y, warna, f0, f1, ch, W, H, ra
     s.color = (c[0], c[1], c[2], 1.0); s.keyframe_insert('color', index=3, frame=fi)
     s.location = (x / W, y / H); s.keyframe_insert('location', index=1, frame=fi)
     fo = f1 - round(keluar * fps)
-    if fo > fi:
+    if keluar > 0 and fo > fi:          # keluar=0: tetap tampil penuh sampai akhir strip
         s.keyframe_insert('color', index=3, frame=fo)
         s.color = (c[0], c[1], c[2], 0.0); s.keyframe_insert('color', index=3, frame=f1)
     return s
@@ -1240,6 +1478,49 @@ def _kapsi(se, film, cfg, timing, gaya, ch_base=10):
                             ch_base + j, W, H, fps=film.fps, bayang=g.get('bayang', True))
                 n += 1
     return n
+
+
+def _hud_termal(se, film, cfg, timing, proj, ch):
+    """HUD kamera termal: skala suhu vertikal di kiri + angka, 'IRON · ε 0,95' kiri atas, 'MAKS xx,x°C' kanan atas
+    (per shot dari field "maks", bawaan maks skala - 0,3)."""
+    import numpy as np
+    W, H = film.res
+    a, b = _rentang_termal()
+    x0, x1 = int(0.045 * W), int(0.062 * W)
+    y0, y1 = int(0.30 * H), int(0.78 * H)                    # baris gambar dihitung dari bawah
+    px = np.zeros((H, W, 4))
+    for y in range(y0, y1):
+        c = warna_suhu(a + (b - a) * (y - y0) / (y1 - y0))
+        px[y, x0:x1, :3] = [_lin2srgb(v) for v in c[:3]]; px[y, x0:x1, 3] = 1
+    tb = max(2, W // 540)
+    px[y0 - tb:y0, x0 - tb:x1 + tb] = 1; px[y1:y1 + tb, x0 - tb:x1 + tb] = 1
+    px[y0:y1, x0 - tb:x0] = 1; px[y0:y1, x1:x1 + tb] = 1
+    pp = os.path.join(proj, 'skala_termal.png'); _png(pp, px)
+    st = se.strips.new_image('skala_termal', pp, ch, 1); st.frame_final_duration = film.f(film.total)
+    st.blend_type = 'ALPHA_OVER'
+    akhir = film.f(film.total)
+    fs = round(0.016 * H)
+    for i in range(5):
+        v = b - (b - a) * i / 4
+        yy = y1 - (y1 - y0) * i / 4 + fs * 0.55
+        _teks_strip(se, f'skala{i}', _angka(v), MONO, fs, x1 + 0.012 * W, yy, '#ffffff', 1, akhir, ch + 1 + i, W, H,
+                    fps=film.fps, masuk=0.01, keluar=0.0, naik=False, bayang=True)
+    _teks_strip(se, 'skala_c', '°C', MONO, fs, x0, y0 - 0.012 * H, '#ffffff', 1, akhir, ch + 6, W, H,
+                fps=film.fps, masuk=0.01, keluar=0.0, naik=False, bayang=True)
+    ya = H - 0.06 * H
+    _teks_strip(se, 'termal_mode', cfg.get('termal', {}).get('mode', 'IRON · ε 0,95'), MONO, fs, 0.045 * W, ya,
+                '#ffffff', 1, akhir, ch + 7, W, H, fps=film.fps, masuk=0.01, keluar=0.0, naik=False, bayang=True)
+    shots = {x['id']: x for x in cfg['shots']}
+    for k, sd in enumerate(timing['shots']):
+        mx = shots[sd['id']].get('maks', b - 0.3)
+        _teks_strip(se, f'termal_maks{k}', f'MAKS {_angka(mx)}°C', MONO, fs, W - 0.045 * W, ya, '#ffffff',
+                    film.f(sd['start']), film.f(sd['start'] + sd['dur']), ch + 8 + k % 2, W, H, rata='RIGHT',
+                    fps=film.fps, masuk=0.01, keluar=0.0, naik=False, bayang=True)
+    return ch + 10
+
+
+def _lin2srgb(v):
+    return 12.92 * v if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055
 
 
 def ch_kapsi_maks(se):
@@ -1475,6 +1756,12 @@ def _merek(fin, se, film, cfg, ch):
     f0 = akhir + 1
     fin.frame_end = akhir + n
     cfg['_ekor'] = ekor                                   # bunyi.py memperpanjang musik + ding
+    # gambar terakhir tetap tampil di bawah kartu penutup (tanpa jeda hitam sebelum latar penutup menutup)
+    for st in list(se.strips):
+        if st.frame_final_end == f0 and st.type in ('SCENE', 'IMAGE', 'COLOR') and st.name != 'logo':
+            if st.type == 'SCENE' and st.scene.frame_end < akhir + n:
+                st.scene.frame_end = akhir + n
+            st.frame_final_end = f0 + n
     latar = '#ece5d6' if terang else '#10161b'
     teks_w, teks2_w = ('#151515', '#6b5a2e') if terang else ('#f3efe6', '#8fb8ff')
     import numpy as np
@@ -1523,6 +1810,9 @@ def final(film, cfg, timing, proj):
         ch += 1
     komik = cfg.get('gaya') == 'komik'
     halaman = komik and cfg.get('halaman', True)
+    nk = mulus_kamera() if cfg.get('kamera_mulus', True) else 0
+    nh = hidupkan(cfg.get('kuat_hidup', 1.0)) if cfg.get('hidup', cfg.get('gaya') != 'sinema') else 0
+    print(f'[sinema] kamera mulus ({nk} segmen diam didorong), {nh} benda diberi gerak hidup')
     if komik:
         _stabilkan_komik(dio)
     if halaman:
@@ -1548,7 +1838,11 @@ def final(film, cfg, timing, proj):
     if cfg.get('inset'):
         _inset(fin, dio, film, proj, cfg['inset'], se, 5)
     _hud(se, film, cfg, timing)
-    bawaan = ('kotak-noir-halaman' if halaman else 'kotak-komik') if komik else ('tebal-bawah' if iso else 'serif-kiri-atas')
+    termal = cfg.get('gaya') == 'termal'
+    if termal:
+        _hud_termal(se, film, cfg, timing, proj, 50)
+    bawaan = ('kotak-noir-halaman' if halaman else 'kotak-komik') if komik else \
+        ('termal' if termal else ('tebal-bawah' if iso else 'serif-kiri-atas'))
     n = _kapsi(se, film, cfg, timing, cfg.get('gaya_kapsi', bawaan), ch_base=max(20, ch + 7) if komik else 10)
     _merek(fin, se, film, cfg, max(ch_kapsi_maks(se) + 1, 60))
     try:

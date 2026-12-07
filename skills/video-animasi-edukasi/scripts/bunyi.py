@@ -122,11 +122,59 @@ def sintesis(jenis, nada=0):
         return _norm(y, 0.16)
     if jenis == 'boom':            # dentuman besar (penutup, pengungkapan)
         return _norm(sintesis('impact', nada - 5) + 0.6 * _saring(sintesis('impact', nada - 12), None, 300), 0.8)
+    if jenis == 'gores':           # pena/kapur menggores (garis tergambar): derau tinggi berdenyut tak teratur
+        d = 0.7; t = _t(d); n = len(t)
+        y = _saring(_RNG.standard_normal(n), 1800 * k, 6500 * k)
+        mod = np.abs(np.sin(2 * np.pi * (9 + 3 * np.sin(2 * np.pi * 1.3 * t)) * t)) ** 1.5
+        return _norm(y * mod * _env(n, 0.02, 0.6, 2.5), 0.12)
     raise ValueError(f'jenis efek tidak dikenal: {jenis}')
 
 
+# ------------------------------------------------------------------ suasana sintetis (lapisan latar)
+def suasana(nama, n):
+    """Bunyi latar panjang n sampel: hujan, detak (jam), ruang (room tone), mesin (dengung AC), kota, angin.
+    Gabungkan dengan '+', mis. 'hujan+detak'."""
+    out = np.zeros(n)
+    t = np.arange(n) / SR
+    for nm in nama.split('+'):
+        nm = nm.strip()
+        if nm == 'hujan':
+            y = _saring(_RNG.standard_normal(n), 400, 7000, 2) * (0.8 + 0.2 * np.sin(2 * np.pi * 0.07 * t))
+            tetes = np.zeros(n)
+            for a in _RNG.integers(0, max(1, n - 2000), int(n / SR * 25)):
+                L = int(SR * 0.012)
+                tetes[a:a + L] += _RNG.standard_normal(L) * np.exp(-np.arange(L) / (L / 5)) * _RNG.uniform(0.3, 1)
+            y = y + 0.6 * _saring(tetes, 1500, 8000, 2)
+            out += _norm(y, 0.5)
+        elif nm == 'detak':
+            y = np.zeros(n)
+            for i, a in enumerate(range(int(0.5 * SR), n - 4000, SR)):
+                s_ = sintesis('tik', nada=0 if i % 2 else -5)
+                y[a:a + len(s_)] += s_
+            out += _norm(y, 0.35)
+        elif nm == 'ruang':
+            y = _saring(_RNG.standard_normal(n), 40, 400, 2)
+            out += _norm(y - y.mean(), 0.35)
+        elif nm == 'mesin':
+            y = sum(np.sin(2 * np.pi * f * t) / k_ for k_, f in enumerate((100, 200, 300, 600), 1))
+            y = y * 0.3 + _saring(_RNG.standard_normal(n), 80, 1200, 2)
+            out += _norm(y, 0.4)
+        elif nm in ('kota', 'angin'):
+            y = _saring(_RNG.standard_normal(n), 60, 700 if nm == 'kota' else 1500, 2)
+            y *= 0.6 + 0.4 * np.sin(2 * np.pi * (0.05 if nm == 'kota' else 0.11) * t + 1.3)
+            out += _norm(y, 0.45)
+        else:
+            raise ValueError(f'suasana tidak dikenal: {nm}')
+    p = min(n, int(1.5 * SR))
+    out[:p] *= np.linspace(0, 1, p); out[-p:] *= np.linspace(1, 0, p)
+    return out
+
+
+SUASANA_GAYA = {'komik': 'hujan+detak', 'termal': 'mesin', 'isometrik': 'ruang', 'sinema': 'ruang'}
+
+
 # prioritas (tinggi menang) dan jarak minimum ke efek lain (detik)
-PRIORITAS = {'manual': 9, 'boom': 7, 'impact': 6, 'riser': 6, 'stinger': 5, 'whoosh': 4, 'ding': 4,
+PRIORITAS = {'manual': 9, 'gores': 2, 'boom': 7, 'impact': 6, 'riser': 6, 'stinger': 5, 'whoosh': 4, 'ding': 4,
              'desis': 2, 'tik': 2, 'pop': 1}
 GESER = {'riser': -1.6, 'whoosh': -0.25, 'desis': -0.45}   # puncak bunyi jatuh tepat di kejadian
 
@@ -160,7 +208,7 @@ def kejadian_naskah(cfg, timing):
     return out
 
 
-def pilih(kej, durasi, per_menit=8, jarak=0.9):
+def pilih(kej, durasi, per_menit=8, jarak=0.7):
     """Saring kejadian: prioritas tinggi dulu, jaga jarak minimum dan batas kepadatan."""
     maks = max(2, int(round(per_menit * durasi / 60)))
     urut = sorted(kej, key=lambda e: (-PRIORITAS.get(e[1] if len(e) < 4 or not e[3] else 'manual', 0), e[0]))
@@ -311,7 +359,7 @@ def campur(proj, cfg, timing, kej):
     campuran = nar.copy()
 
     if cfg.get('efek', True) and kej:
-        dipilih = pilih(kej, timing['total'], cfg.get('kepadatan_efek', 10 if cfg.get('gaya') == 'komik' else 8))
+        dipilih = pilih(kej, timing['total'], cfg.get('kepadatan_efek', 18 if cfg.get('gaya') == 'komik' else 12))
         ef = susun(dipilih, n / SR, cfg.get('volume_efek', 1.0))
         tulis(os.path.join(proj, 'audio', 'efek.wav'), ef)
         campuran += ef
@@ -319,20 +367,44 @@ def campur(proj, cfg, timing, kej):
         json.dump({'efek': info['efek']}, open(os.path.join(proj, 'audio', 'efek.json'), 'w'), indent=0)
 
     bicara = selubung_bicara(nar, n)
+    # hening: musik & suasana turun ke ~-30 dB di jeda narasi sebelum shot kunci (bawaan: shot terakhir), supaya
+    # bunyi pertama sesudahnya terasa. "hening": ["s05", 41.2] (id shot atau detik), [] = mati.
+    sh = timing['shots']
+    sunyi = np.ones(n)
+    for h in cfg.get('hening', [sh[-1]['id']] if len(sh) > 2 else []):
+        if isinstance(h, str):
+            i = next((k for k, x in enumerate(sh) if x['id'] == h), None)
+            if not i:
+                continue
+            a0 = sh[i - 1]['audio_start'] + sh[i - 1]['audio_dur'] + 0.08
+            a1 = sh[i]['audio_start'] - 0.04
+        else:
+            a0, a1 = h - 0.5, h
+        if a1 - a0 < 0.25:
+            continue
+        r = int(0.12 * SR); i0, i1 = int(a0 * SR), min(n, int(a1 * SR))
+        env = np.full(i1 - i0, 0.03)
+        env[:r] = np.linspace(1, 0.03, r); env[-r:] = np.linspace(0.03, 1, r)
+        sunyi[i0:i1] = np.minimum(sunyi[i0:i1], env)
+        info.setdefault('hening', []).append(round(a0, 2))
     for kunci, db0, duck in (('musik', cfg.get('musik_db', -7), cfg.get('ducking_db', 3.0)),
-                             ('suasana', cfg.get('suasana_db', -24), 0)):
-        p = cfg.get(kunci)
+                             ('suasana', cfg.get('suasana_db', -22), 0)):
+        p = cfg.get(kunci, SUASANA_GAYA.get(cfg.get('gaya')) if kunci == 'suasana' else None)
         if not p:
             continue
-        p = _path(proj, p)
-        if not os.path.exists(p):
-            print(f'[bunyi] PERINGATAN: {kunci} tidak ditemukan: {p}')
-            continue
-        m = ulang(baca(p), n)
+        if kunci == 'suasana' and all(x.strip() in ('hujan', 'detak', 'ruang', 'mesin', 'kota', 'angin')
+                                      for x in p.split('+')):
+            m = suasana(p, n)                      # bunyi latar sintetis, tanpa file
+        else:
+            p = _path(proj, p)
+            if not os.path.exists(p):
+                print(f'[bunyi] PERINGATAN: {kunci} tidak ditemukan: {p}')
+                continue
+            m = ulang(baca(p), n)
         g = 10 ** ((l_nar + db0 - lufs(m)) / 20)
-        m = m * g * 10 ** (-duck * bicara / 20)
+        m = m * g * 10 ** (-duck * bicara / 20) * sunyi
         campuran += m
-        info[kunci] = f'{os.path.basename(p)} ({db0} dB, ducking {duck} dB)'
+        info[kunci] = f'{os.path.basename(str(p))} ({db0} dB, ducking {duck} dB)'
 
     target = cfg.get('lufs', -15)
     # file ditulis stereo (dua kanal identik): BS.1770 menjumlah daya kanal, jadi +3 dB dari ukuran mono

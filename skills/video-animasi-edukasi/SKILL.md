@@ -72,7 +72,19 @@ Waktu animasi mengikuti suara yang baru secara otomatis. Bila angka atau singkat
 terbaca aneh, isi field `ucapan` dengan versi yang dieja ("tiga ratus delapan puluh empat ribu").
 Field `narasi` tetap dipakai untuk subtitle.
 
-### 3. Adegan (`adegan.py`)
+### 3. Rancangan (`rancangan.md`) — wajib sebelum adegan
+Baca `references/sutradara.md` dan spesifikasi gaya `references/gaya/<gaya>.md` (komik-noir, termal, isometrik,
+sinema, datar). Tulis `rancangan.md` pendek di folder proyek:
+- tiga struktur calon dan pilihannya;
+- satu jurus khas di puncak;
+- daftar shot beserta alasannya;
+- ketukan per ±1 detik;
+- tabel suara (suasana, efek, musik, hening).
+
+Minimal empat dari enam hal (struktur, pembuka, shot khas, jalur kamera, bentuk musik, penutup) harus berbeda dari
+contoh proyek gaya itu. Rancangan tidak perlu disetujui pengguna, kecuali pengguna memintanya.
+
+### 3b. Adegan (`adegan.py`)
 - Pilih palet di `references/gaya.md` sesuai suasana topik.
 - Tulis `adegan.py` memakai `mk` (motionkit) dan `film`. Setiap shot: `sh = film.shot('s01')`.
   **Sinkronkan gerak dengan kata yang diucapkan**: `mk.muncul(obj, sh.word('384'))`.
@@ -120,10 +132,13 @@ lalu `~/.config/video-animasi-edukasi/analisis/.venv/bin/python $SK/scripts/anal
 build.py mencampur narasi + efek bunyi + musik + suasana menjadi `audio/campuran.wav` (−15 LUFS, puncak ≤ −1 dB)
 dan memasangnya sebagai satu strip suara. Daftar efek tercetak di log build dan tersimpan di `audio/efek.json`.
 - **Efek bunyi** disintesis dengan kode (gratis, tanpa file): stinger pada kata sorot pertama tiap shot, impact pada
-  `sn.sfx`, tik pada `sn.label`, pop pada `sn.tumbuh` benda utama, whoosh pada potongan kamera, desis pada luncuran
-  kamera jauh, riser menjelang shot terakhir. Dibatasi `kepadatan_efek` per menit (8; komik 10) dengan prioritas dan
-  jarak minimum 0,9 detik. Efek manual: `sn.bunyi(t, 'boom')` (impact, boom, riser, whoosh, desis, stinger, ding, pop,
-  tik), selalu dipakai. `"efek": false` mematikan yang otomatis.
+  `sn.sfx`, tik pada `sn.label`, pop pada `sn.tumbuh` benda utama, gores pada `sn.gambar` (garis tergambar), whoosh
+  pada potongan kamera, desis pada luncuran kamera jauh, riser menjelang shot terakhir. Dibatasi `kepadatan_efek` per
+  menit (12; komik 18) dengan prioritas dan jarak minimum 0,7 detik. Efek manual: `sn.bunyi(t, 'boom')` (impact, boom,
+  riser, whoosh, desis, stinger, ding, pop, tik, gores), selalu dipakai. `"efek": false` mematikan yang otomatis.
+- **Suasana (bunyi latar)** disintesis otomatis, −22 dB di bawah narasi, tanpa ducking: komik `hujan+detak`, termal
+  `mesin`, sinema/isometrik `ruang` (room tone). Pilihan: `hujan`, `detak` (jam), `ruang`, `mesin`, `kota`, `angin`,
+  bisa digabung dengan `+`. Isi `"suasana"` dengan nama itu atau path file audio; `"suasana": ""` mematikannya.
 - **Musik latar** wajib untuk Shorts (25/25 video acuan memakainya, ±120 BPM, ringan). Sumbernya: lagu bebas royalti
   milik pengguna (YouTube Audio Library, Pixabay Music), atau ElevenLabs Music (**memakai kredit pengguna**; tanyakan
   dulu). Simpan di `musik/` proyek atau pustaka bersama `~/.config/video-animasi-edukasi/musik/` lalu isi `"musik"`.
@@ -133,6 +148,24 @@ dan memasangnya sebagai satu strip suara. Daftar efek tercetak di log build dan 
   `python3 $SK/scripts/musik.py "<deskripsi berbahasa Inggris>" 60 <nama>`. Lagunya instrumental, tersimpan ke
   pustaka, dan tidak dibuat ulang bila namanya sudah ada.
 - Acuan angka sound design ada di `references/analisis-motionformat.md`.
+
+## Kemulusan gerak (otomatis di semua gaya 3D)
+Video acuan tidak pernah diam: kamera terus meluncur dan isi panel terus berubah. Build menambahkan:
+- `mulus_kamera`: kunci kamera berkurva halus (tanpa berhenti di tiap kunci), potongan tetap tajam, segmen yang hampir
+  diam didorong pelan ke depan (6%). Matikan dengan `"kamera_mulus": false`.
+- `hidupkan`: benda yang dimunculkan `tumbuh` diberi goyang mikro (rotasi ±2°, naik-turun ±1%) agar tidak membeku.
+  Bawaan aktif kecuali gaya `sinema`; atur dengan `"hidup": true/false` dan `"kuat_hidup": 1.0`.
+- Yang tetap tugas adegan: **satu ketukan visual tiap ±1 detik** yang menempel pada kata (tahun, nama, cap, lingkaran
+  merah tergambar, uap, kaca pembesar, denyut bergelombang). Contoh: bagian "ketukan tambahan" di
+  `assets/contoh-komik/adegan.py`.
+- Label informasi (tahun, nama tempat/tokoh, cap) pakai `sn.label_layar(isi, t, t_akhir, y=-0.13, ukuran=0.042,
+  teks=, pelat=)`: menempel di layar (anak kamera) sehingga tidak terpotong tepi panel atau ikut bergeser saat
+  kamera meluncur. Teks 3D di dunia (`teks3d(..., hadap_kamera=True)`) hanya untuk angka besar yang memang bagian
+  set, dan harus diletakkan dekat titik lihat kamera. Dua label yang tumpang waktu: beda `y` ±0,09.
+- Kartu penutup memakai gambar terakhir sebagai dasar (tanpa jeda hitam). Beri kunci kamera terakhir sesudah akhir
+  narasi (`film.total + 1.6`) supaya kamera tidak melambat lalu diam sebelum logo.
+- Benda yang dibuat tetapi tidak dianimasikan **terlihat sepanjang video**;
+  jangan membuat duplikat cadangan di posisi yang sama.
 
 ## Kualitas render (`scripts/kualitas.py`)
 `render.command`/`render.bat` menampilkan menu kualitas beserta perkiraan waktunya; Enter atau tunggu 20 detik =
@@ -161,6 +194,9 @@ Pengguna sekarang: Numera Data (@numera_data), untuk Instagram tim. Logo 377 px 
 minta versi ≥1000 px atau SVG bila kartu penutup terlihat buram.
 
 ## Pilih gaya dulu: `references/katalog-gaya.md`
+Gaya yang sudah siap punya spesifikasi lengkap 11 bagian di `references/gaya/`. Gaya baru dibangun dengan
+`references/gaya/_templat.md`, dan idenya boleh diambil dari peta 99 gaya lemo-opuscar di
+`references/katalog-lemo.md` (dokumen mereka CC BY-NC: hanya ide, tidak disalin).
 
 Ada ±20 gaya dari channel acuan (diorama 3D, isometrik teknis, potongan lapisan, voxel,
 kamera termal, peta kartun, komik noir, pixel-RPG, dll.) beserta status kesiapan dan
@@ -273,8 +309,8 @@ Pengguna sering meminta versi landscape dan portrait sekaligus. Jangan menulis d
             "gemini_gaya": "Bacakan dengan nada ramah dan penuh rasa ingin tahu"},   // mesin: auto | edge | gemini | elevenlabs | say
             // elevenlabs: "eleven_voice": "<voice_id>", "eleven_model": "eleven_multilingual_v2"
   "musik": "musik/latar.mp3",           // opsional; diulang, -7 dB dari narasi, turun 3 dB saat bicara
-  "musik_db": -7, "ducking_db": 3.0, "suasana": "musik/hujan.mp3", "suasana_db": -24,
-  "efek": true, "kepadatan_efek": 8, "volume_efek": 1.0, "lufs": -15,   // lihat "Lapisan suara"
+  "musik_db": -7, "ducking_db": 3.0, "suasana": "hujan+detak", "suasana_db": -22,
+  "efek": true, "kepadatan_efek": 12, "volume_efek": 1.0, "lufs": -15,   // lihat "Lapisan suara"
   "font": {"judul": "/path/Fredoka-Bold.ttf"},   // opsional
   "jeda_awal": 0.35, "jeda_akhir": 0.45,
   "shots": [
