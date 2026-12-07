@@ -1869,7 +1869,11 @@ def _merek(fin, se, film, cfg, ch):
             st = _teks_strip(se, f'penutup_ajakan{i}', baris.strip(), DIN, fs3, W / 2, y, warna3,
                              f0 + round(0.55 * film.fps) + 4 * i, f0 + n, ch + 5 + i, W, H, rata='CENTER',
                              fps=film.fps, masuk=0.25, keluar=0.0, bayang=False)
-            st.use_box = True; st.box_color = (*_srgb(kotak)[:3], 1.0); st.box_margin = 0.012
+            st.use_box = True; st.box_color = (*_srgb(kotak)[:3], 0.0); st.box_margin = 0.012
+            fa = f0 + round(0.55 * film.fps) + 4 * i           # kotak memudar masuk bersama teksnya
+            st.keyframe_insert('box_color', index=3, frame=fa)
+            st.box_color = (*_srgb(kotak)[:3], 1.0)
+            st.keyframe_insert('box_color', index=3, frame=fa + round(0.25 * film.fps))
             if hasattr(st, 'use_outline'):
                 st.use_outline = False
 

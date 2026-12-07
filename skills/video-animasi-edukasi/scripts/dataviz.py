@@ -252,7 +252,8 @@ def teks_tangan(isi, pos, ukuran=0.0085, warna=BIRU, miring=-1.5, acak=1.0, z=Z_
 
 
 def coretan(jenis, pos, t, ukuran=0.006, warna=BIRU, dur=0.5):
-    """Coretan kecil tangan di samping catatan: 'hati', 'ombak', 'bintang', 'panah' (ke kanan)."""
+    """Coretan kecil tangan di samping catatan: 'hati', 'ombak', 'bintang', 'panah' (ke kanan), 'centang',
+    'silang'."""
     x, y = pos
     u = ukuran
     if jenis == 'hati':
@@ -271,6 +272,11 @@ def coretan(jenis, pos, t, ukuran=0.006, warna=BIRU, dur=0.5):
             r = u * (0.5 if k % 2 == 0 else 0.22)
             a = math.pi / 2 + k * math.pi / 5
             pts.append((x + r * math.cos(a), y + r * math.sin(a), Z_TINTA))
+    elif jenis == 'centang':
+        pts = [(x, y, Z_TINTA), (x + 0.45 * u, y - 0.45 * u, Z_TINTA), (x + 1.3 * u, y + 0.7 * u, Z_TINTA)]
+    elif jenis == 'silang':
+        pts = [(x, y + 0.5 * u, Z_TINTA), (x + u, y - 0.5 * u, Z_TINTA), (x + 0.5 * u, y, Z_TINTA),
+               (x + u, y + 0.5 * u, Z_TINTA), (x, y - 0.5 * u, Z_TINTA)]
     else:      # panah
         pts = [(x, y, Z_TINTA), (x + 1.6 * u, y, Z_TINTA), (x + 1.2 * u, y + 0.35 * u, Z_TINTA),
                (x + 1.6 * u, y, Z_TINTA), (x + 1.2 * u, y - 0.35 * u, Z_TINTA)]
@@ -418,22 +424,28 @@ class Grafik:
                 sn.gambar(gb, t + dur * u, 0.5)
         return o
 
-    def sumbu_y(self, t, ticks, dur=0.8, ukuran=0.0055, satuan=None, fmt=str, garis_bantu=True):
+    def sumbu_y(self, t, ticks, dur=0.8, ukuran=0.0055, satuan=None, fmt=str, garis_bantu=True, kanan=False,
+                warna=None, label=None):
         """Sumbu y tumbuh dari bawah; garis bantu pucat ke kanan. Munculkan saat narasi pertama kali menyebut
-        satuannya."""
-        o = sn.garis([(self.x0, self.y0, Z_TINTA), (self.x0, self.y0 + self.h, Z_TINTA)], 0.0006, M(TINTA),
-                     nama='sumbu_y')
+        satuannya. kanan=True: sumbu kedua di sisi kanan plot (label tik di kanan, tanpa garis bantu), warna =
+        warna label tik (samakan dengan deretnya). Kembalikan (sumbu, [label tik])."""
+        X = self.x0 + self.w if kanan else self.x0
+        o = sn.garis([(X, self.y0, Z_TINTA), (X, self.y0 + self.h, Z_TINTA)], 0.0006, M(TINTA), nama='sumbu_y')
         sn.gambar(o, t, dur, ease='SINE')
+        lbl = []
         for v in ticks:
             _, y, _ = self.p(self.xr[0], v)
             u = (y - self.y0) / self.h
-            teks(fmt(v), (self.x0 - ukuran * 0.6, y), ukuran, ABU, rata='RIGHT', t=t + dur * u)
-            if garis_bantu and abs(y - self.y0) > 1e-6:
+            lbl.append(teks(fmt(v), (X + ukuran * 0.6 * (1 if kanan else -1), y), ukuran, warna or ABU,
+                            rata='LEFT' if kanan else 'RIGHT', t=t + dur * u))
+            if garis_bantu and not kanan and abs(y - self.y0) > 1e-6:
                 gb = sn.garis([(self.x0, y, Z_GRID), (self.x0 + self.w, y, Z_GRID)], 0.0003, M(BANTU))
                 sn.gambar(gb, t + dur * u, 0.6, ease='SINE')
         if satuan:
-            teks(satuan, (self.x0 - ukuran * 0.6, self.y0 + self.h + ukuran * 1.4), ukuran * 0.95, ABU,
-                 rata='LEFT', t=t + dur)
+            teks(satuan, (X + ukuran * 0.6 * (-1 if not kanan else 1), self.y0 + self.h + ukuran * 1.4),
+                 ukuran * 0.95, warna or ABU, rata='RIGHT' if kanan else 'LEFT', t=t + dur)
+        o['label'] = len(lbl)
+        self._label_y = lbl
         return o
 
     def garis_data(self, data, waktu, warna=TINTA, tebal=0.0007, pensil=True):
