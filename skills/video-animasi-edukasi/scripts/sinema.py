@@ -1824,7 +1824,7 @@ def _merek(fin, se, film, cfg, ch):
     # ajakan (call to action) per video: naskah "ajakan" (atau merek.json "ajakan" sebagai bawaan); '|' = baris baru.
     # "ajakan": false mematikan ajakan bawaan.
     ajak = cfg.get('ajakan', mk_.get('ajakan')) if cfg.get('ajakan') is not False else None
-    ekor = 2.8 if ajak else 1.6
+    ekor = 3.8 if ajak else 1.6          # ajakan butuh waktu baca ±1 dtk setelah tampil utuh
     n = round(ekor * film.fps)
     f0 = akhir + 1
     fin.frame_end = akhir + n

@@ -98,8 +98,8 @@ def setup(sc, cd, w, film):
 
 
 def _lapisan_layar(cam):
-    """Lapisan yang menempel di layar (anak kamera, di atas semua benda): vinyet hangat, debu cetak yang berganti
-    tiap 2 frame, dan pelat kilat. Skalanya mengikuti ortho_scale (zoom)."""
+    """Lapisan yang menempel di layar (anak kamera, di atas semua benda): vinyet hangat, debu cetak statis
+    tipis, dan pelat kilat. Skalanya mengikuti ortho_scale (zoom)."""
     global LAYAR, _FLASH
     LAYAR = sn.grup((0, 0, -1.0), parent=cam, nama='lapisan_layar')
     d = LAYAR.driver_add('scale')
@@ -125,7 +125,7 @@ def _lapisan_layar(cam):
     L.new(mr.outputs['Result'], mx.inputs[0]); L.new(tr.outputs[0], mx.inputs[1]); L.new(em.outputs[0], mx.inputs[2])
     L.new(mx.outputs[0], out.inputs['Surface'])
     v = _bidang(BINGKAI[0] * 1.02, BINGKAI[1] * 1.02, m, LAYAR, (0, 0, 0.0), 'vinyet')
-    # debu cetak: bintik kertas & tinta kecil, berganti tiap 2 frame
+    # debu cetak: bintik kertas & tinta kecil, statis (yang berganti tiap frame terasa bergetar)
     m2 = bpy.data.materials.new('ds_debu'); m2.surface_render_method = 'BLENDED'
     nt = m2.node_tree; N = nt.nodes; L = nt.links
     for n in list(N):
@@ -133,15 +133,15 @@ def _lapisan_layar(cam):
     out = N.new('ShaderNodeOutputMaterial'); tc = N.new('ShaderNodeTexCoord')
     nz = N.new('ShaderNodeTexNoise'); nz.noise_dimensions = '4D'; nz.inputs['Scale'].default_value = 160
     nz.inputs['Detail'].default_value = 0.0
-    fc = nz.inputs['W'].driver_add('default_value'); fc.driver.expression = 'floor(frame / 2) * 7.31'
+    nz.inputs['W'].default_value = 7.31
     L.new(tc.outputs['Object'], nz.inputs['Vector'])
     hi = N.new('ShaderNodeMapRange'); hi.inputs['From Min'].default_value = 0.71; hi.inputs['From Max'].default_value = 0.74
     lo_ = N.new('ShaderNodeMapRange'); lo_.inputs['From Min'].default_value = 0.29; lo_.inputs['From Max'].default_value = 0.26
     for r in (hi, lo_):
         L.new(nz.outputs['Fac'], r.inputs['Value'])
-    a_t = N.new('ShaderNodeMath'); a_t.operation = 'MULTIPLY'; a_t.inputs[1].default_value = 0.45
+    a_t = N.new('ShaderNodeMath'); a_t.operation = 'MULTIPLY'; a_t.inputs[1].default_value = 0.25
     L.new(lo_.outputs['Result'], a_t.inputs[0])
-    a_k = N.new('ShaderNodeMath'); a_k.operation = 'MULTIPLY'; a_k.inputs[1].default_value = 0.6
+    a_k = N.new('ShaderNodeMath'); a_k.operation = 'MULTIPLY'; a_k.inputs[1].default_value = 0.35
     L.new(hi.outputs['Result'], a_k.inputs[0])
     e1 = N.new('ShaderNodeEmission'); e1.inputs['Color'].default_value = sn.hex2lin(TINTA)
     e2 = N.new('ShaderNodeEmission'); e2.inputs['Color'].default_value = sn.hex2lin(KERTAS_TERANG)
@@ -321,9 +321,10 @@ def kilat(t, kuat=0.5, dur=0.3):
     mk.kf(_FLASH, 'default_value', t + dur, 0.0, 'LINEAR')
 
 
-def sapu(t, warna=TINTA, kolom=7, dur=0.2, tunda=0.16, bunyi=True):
+def sapu(t, warna=None, kolom=7, dur=0.2, tunda=0.16, bunyi=True):
     """Transisi titik: lingkaran pada grid kasar membesar menutup layar dengan tunda diagonal, layar tertutup
     penuh antara t-0,04 dan t+0,04, lalu mengecil. Ganti halaman (kamera potong=True) tepat di t."""
+    warna = warna or KERTAS_TERANG       # krem: tanpa kedip gelap-terang (navy terasa berkedip di layar HP)
     w, h = BINGKAI
     sel = w / kolom
     baris = int(math.ceil(h / sel)) + 1

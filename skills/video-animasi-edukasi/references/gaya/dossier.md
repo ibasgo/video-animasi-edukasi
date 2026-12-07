@@ -22,7 +22,7 @@ Idenya diilhami gaya "halftone-dossier" dari lemo-opuscar (CC BY-NC). Teks dan k
 - Bahannya diffuse murni tanpa kilap (`M`). Halftone (`ht`) memakai koordinat objek, jadi titiknya ikut benda.
   Jarak titik minimal 14 mm agar tidak moire setelah video dikodekan.
 - Kertas arsip (`kertas`): krem dengan noda lebar dan butir serat. Lapisan layar menempel di kamera: vinyet cokelat,
-  debu cetak yang berganti tiap 2 frame, dan pelat kilat.
+  debu cetak statis yang tipis (debu yang berganti tiap frame terasa bergetar), dan pelat kilat.
 - View transform Standard dengan cahaya terkalibrasi (matahari 1,62 + dunia 0,5), sehingga warna hex terender
   persis. Render EEVEE ringan, sekitar 0,3 dtk per frame pada kualitas cepat.
 
@@ -64,7 +64,7 @@ Idenya diilhami gaya "halftone-dossier" dari lemo-opuscar (CC BY-NC). Teks dan k
 
 - Halaman berjajar 1,6 m di sumbu x. Bagian kedua halaman diletakkan 2,45 m di bawahnya supaya tidak bocor ke
   bingkai pertama.
-- Transisi antarbab selalu `sapu` (layar tertutup titik) bersamaan dengan `kamera(..., potong=True)` di waktu yang
+- Transisi antarbab selalu `sapu` (layar tertutup titik krem; titik navy penuh terasa berkedip) bersamaan dengan `kamera(..., potong=True)` di waktu yang
   sama. Jangan menggeser kamera melintasi halaman lain.
 
 ## 7. Palet suara
