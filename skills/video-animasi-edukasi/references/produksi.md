@@ -87,6 +87,8 @@ Buka `scene.blend` di Blender. Pilih `Final` untuk gaya 3D dan scene aktif untuk
 
 Dengan interpreter yang berisi `bpy`, jalankan `python "$PROYEK/render.py" -- draf`. Kualitas `draf` memakai setengah resolusi. `cepat` memakai resolusi penuh dengan sampel rendah, `penuh` memperhalus bayangan, dan `ultra` menaikkan sampel lebih lanjut. Estimasi waktu di log build memakai pembanding Apple M4 dan dapat berbeda jauh dari mesin pengguna. Komik dapat merender gambar panel saat build karena gambar itu dipakai oleh `Final`.
 
+Setelah render selesai, `render.py` otomatis membuat salinan kecil `<slug>-<kualitas>-720.mp4` (sisi pendek 720 px, H.264 CRF 23, faststart, audio disalin) bila `ffmpeg` tersedia. Contoh: 87 detik 1080×1920 turun dari 47 MB menjadi 10 MB, konversi ±45 detik di M4. Kualitas `draf` dilewati karena sudah di bawah 720 px. File 1080p tetap disimpan sebagai master.
+
 Sesudah ada MP4, `python3 "$SK/scripts/periksa.py" "$PROYEK" lembar` membuat lembar kontak dari video terbaru dan `subtitle-tempel` membakar SRT bila FFmpeg mendukung filter `subtitles`. Untuk sampul gaya 3D, lihat penggunaan `scripts/sampul.py` yang mengambil gambar dari `Final` tanpa kapsi. Untuk gaya datar, pilih gambar cek yang sesuai sebagai dasar sampul.
 
 Sebelum membagikan proyek, buka ulang `scene.blend` dan pastikan gambar, font, dan audio yang dirujuk tersedia. Build menaruh font bawaan yang dipakai di `font/`. Jika adegan memakai font lain, sertakan berkasnya jika lisensi mengizinkan, atau pilih font bawaan yang bisa ikut dipindahkan. Berikan SRT terpisah dan sertakan MP4 hanya bila memang dirender dan diperiksa.

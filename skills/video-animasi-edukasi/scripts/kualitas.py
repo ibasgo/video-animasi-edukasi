@@ -8,6 +8,7 @@ Waktu per frame diukur di Apple M4 (Des 2026), 1080x1920, EEVEE. Mesin lain bisa
 import argparse
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -74,6 +75,30 @@ def terapkan(nama):
     return out
 
 
+def salinan_720(sumber, lebar, tinggi):
+    """Salinan kecil untuk unggah/kirim: sisi pendek 720 px, H.264 CRF 23 + faststart, audio disalin.
+    Butuh ffmpeg di PATH; dilewati bila sisi pendek video sudah <= 720 (mis. draf)."""
+    if min(lebar, tinggi) <= 720:
+        return None
+    ff = shutil.which('ffmpeg') or next((p for p in ('/opt/homebrew/bin/ffmpeg', '/usr/local/bin/ffmpeg')
+                                         if os.path.exists(p)), None)
+    if ff is None:
+        print('ffmpeg tidak ditemukan: salinan 720p dilewati.', file=sys.stderr)
+        return None
+    skala = 'scale=720:-2' if lebar < tinggi else 'scale=-2:720'
+    tujuan = sumber.with_name(sumber.stem + '-720.mp4')
+    sementara = tujuan.with_name('.' + tujuan.name)
+    hasil = subprocess.run([ff, '-y', '-loglevel', 'error', '-i', str(sumber), '-vf', skala + ':flags=lanczos',
+                            '-c:v', 'libx264', '-crf', '23', '-preset', 'slow', '-pix_fmt', 'yuv420p',
+                            '-c:a', 'copy', '-movflags', '+faststart', str(sementara)])
+    if hasil.returncode != 0 or not sementara.exists():
+        print('Salinan 720p gagal dibuat; video utama tetap aman.', file=sys.stderr)
+        sementara.unlink(missing_ok=True)
+        return None
+    sementara.replace(tujuan)
+    return tujuan
+
+
 def main():
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     parser = argparse.ArgumentParser(description='Render scene.blend menjadi MP4 H.264/AAC.')
@@ -99,6 +124,11 @@ def main():
         video[0].replace(tujuan)
 
     print(f'Selesai: {tujuan}')
+    r = out.render
+    kecil = salinan_720(tujuan, r.resolution_x * r.resolution_percentage // 100,
+                        r.resolution_y * r.resolution_percentage // 100)
+    if kecil:
+        print(f'Salinan 720p: {kecil} ({kecil.stat().st_size / 1e6:.1f} MB)')
     if args.buka:
         try:
             if sys.platform == 'darwin':
