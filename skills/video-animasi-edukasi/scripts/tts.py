@@ -473,6 +473,13 @@ def susun_narasi(proj, adir, cfg, suara, mesin, ulang, gen, audio_tmp, proyek_tm
                 adur = durasi_pcm(wt)
                 wav = wt
             wav_shots[sid] = wav
+            if mesin == 'edge':
+                # Penanda akhir dari layanan dapat mencakup ekor yang sudah dipangkas.
+                # Terapkan juga pada cache lama dengan mempertahankan waktu mulai kata.
+                words = [
+                    dict(w, dur=min(w['dur'], adur - w['start'])) if 0 <= w['start'] <= adur else w
+                    for w in words
+                ]
         ja = s.get('jeda_awal', jeda_awal)
         jk = s.get('jeda_akhir', jeda_akhir)
         dur = max(s.get('durasi_min', 0), ja + adur + jk)

@@ -8,11 +8,12 @@ w = lambda sid, kata, ke=1: S[sid].word(kata, ke)
 TH = sorted(D)
 
 # ------------------------------------------------------------------ tata letak (meter, kertas di z=0)
-# Plot tinggi untuk layar portrait: 0,165 x 0,21. Gambaran utuh = lebar bingkai 0,205 (plot mengisi ±85 %).
+# Plot tinggi untuk layar portrait: 0,165 x 0,21. Bingkai utuh menyertakan judul, sumbu, dan catatan.
 dv.kertas()
 G = dv.Grafik((0.0, 0.0), 0.165, 0.21, (1968, 2028), (50, 74))
-P = dv.pensil(dv.BIRU)
-UTUH = dict(cx=0.08, cy=0.094, h=dv.tinggi_lebar(0.205))
+dv.pensil(dv.BIRU, skala=0.50, sudut=82)
+BATAS_UTUH = (-0.026, -0.017, 0.181, 0.268)
+AMBANG_BINGKAI_DEKAT = 0.9 * dv.tinggi_lebar(0.205)
 
 delta = lambda x: D[x] - D[x - 1] if x - 1 in D else 0.0
 WARNA = lambda x, y: dv.warna_nilai(delta(x), 0.0, 2.0) if x - 1 in D else dv.TINTA   # titik awal: tinta
@@ -20,7 +21,7 @@ NADA = lambda x, y: dv.nada_dari(y, (52, 72))
 pt = lambda x: G.p(x, D[x])
 
 # ------------------------------------------------------------------ jadwal titik: ritme = data
-waktu = {1970: w('s01', 'sembilan')}
+waktu = {1970: 0.0}
 def jadwal(th0, th1, t0, t1, cepat=1.0):
     """Tahun th0..th1 tiba antara t0 dan t1; cepat > 1 = makin rapat ke ujung (percepatan)."""
     n = th1 - th0
@@ -42,7 +43,16 @@ waktu[2024] = w('s06', 'satu')
 
 # ------------------------------------------------------------------ s01: satu titik, satu kehidupan
 X70 = pt(1970)
-dv._pensil_kunci(0.0, (0.045, -0.022, 0.02))                              # pensil masuk dari kanan bawah
+BATAS_PEMBUKA = (X70[0] - 0.004, X70[1] - 0.008, X70[0] + 0.072, X70[1] + 0.033)
+t_akhir_pembuka = w('s01', 'diperkirakan')
+for objek in (
+    dv.teks('INDONESIA · 1970', (X70[0] + 0.010, X70[1] + 0.022), 0.006, dv.ABU),
+    dv.teks(f'{D[1970]:.0f} tahun', (X70[0] + 0.010, X70[1] + 0.008), 0.012,
+            dv.TINTA, font=sn.SERIF_B),
+):
+    mk.tampil(objek, 0.0, t_akhir_pembuka)
+dv._pensil_kunci(0.0, (X70[0] + 0.014, X70[1] - 0.008, 0.005))
+dv._pensil_kunci(w('s01', 'sembilan'), X70)
 dv.catatan('lahir 1970: 53 tahun', (0.016, 0.0125), w('s01', 'diperkirakan'), ke=X70, ukuran=0.0078)
 G.sumbu_y(w('s01', 'tahun', 2), [50, 55, 60, 65, 70], satuan='tahun', dur=0.9, ukuran=0.006)
 G.sumbu_x(w('s01', 'tahun', 2) + 0.35, [1970, 1980, 1990, 2000, 2010, 2020], dur=1.0, ukuran=0.006)
@@ -54,7 +64,7 @@ dv.teks('Sumber: Bank Dunia / UN World Population Prospects (CC BY 4.0)', (0.163
 
 # ------------------------------------------------------------------ seluruh deret, tiap tahun bernada
 PENTING = (1970, 2004, 2005, 2019, 2020, 2021, 2022, 2024)
-T = G.deret([(x, D[x]) for x in TH], [waktu[x] for x in TH], WARNA, NADA, r=0.00125, keras=0.2,
+T = G.deret([(x, D[x]) for x in TH], [waktu[x] for x in TH], WARNA, NADA, r=0.00125, keras=0.0,
             penting=PENTING)
 
 # ------------------------------------------------------------------ s03: tsunami (pensil merah)
@@ -68,7 +78,36 @@ dv.catatan('2019: 70 tahun', (0.072, 0.196), w('s04', 'pada'), ke=pt(2019))
 
 # ------------------------------------------------------------------ s05: pandemi (hening sebelumnya)
 dv.pensil_ganti(w('s05', 'pandemi'), dv.MERAH)
-dv.catatan('pandemi: -2,8 tahun', (0.084, 0.084), w('s05', 'berturut-turut') + 0.6, ke=pt(2021), warna=dv.MERAH)
+selisih_pandemi = f'{D[2019] - D[2021]:.1f}'.replace('.', ',')
+dv.catatan(f'pandemi: -{selisih_pandemi} tahun', (0.084, 0.084),
+           w('s05', 'berturut-turut') + 0.6, ke=pt(2021), warna=dv.MERAH)
+
+# Gambar sisipan memisahkan tiga nilai yang menjawab pertanyaan tentang pandemi.
+t_fokus = w('s05', 'garisnya')
+t_turun = w('s05', 'turun')
+BATAS_PANDEMI = (0.578, 0.017, 0.785, 0.231)
+fokus = dv.Grafik((0.609, 0.08), 0.137, 0.087, (2019, 2021), (66, 72))
+dv.teks('Pandemi', (0.602, 0.205), 0.023, font=sn.SERIF_B)
+dv.teks('HARAPAN HIDUP INDONESIA', (0.603, 0.185), 0.0077, dv.ABU)
+fokus.sumbu_x(t_fokus, [2019, 2020, 2021], dur=0.25, ukuran=0.0085)
+fokus.sumbu_y(t_fokus, [66, 68, 70, 72], dur=0.25, ukuran=0.008, satuan='tahun')
+titik_fokus = [t_fokus + 0.08, t_turun, t_turun + 0.45]
+tahun_fokus = (2019, 2020, 2021)
+fokus.garis_data([(tahun, D[tahun]) for tahun in tahun_fokus], titik_fokus,
+                 warna=dv.MERAH, tebal=0.0015, pensil=False)
+for tahun, waktu_fokus in zip(tahun_fokus, titik_fokus):
+    fokus.titik(tahun, D[tahun], waktu_fokus, dv.MERAH, r=0.0026, riak=False, keras=0, pensil=False)
+    if tahun != 2020:
+        x, y, _ = fokus.p(tahun, D[tahun])
+        rata = 'CENTER'
+        if tahun == 2019:
+            x += 0.009
+            rata = 'LEFT'
+        dv.teks(f'{D[tahun]:.2f}'.replace('.', ','), (x, y + 0.009), 0.0105, dv.TINTA,
+                font=sn.DIN, rata=rata, t=waktu_fokus)
+dv.teks(f'Turun {selisih_pandemi} tahun', (0.602, 0.035), 0.020, dv.MERAH,
+        font=sn.SERIF_B, t=titik_fokus[-1])
+sn.bunyi(titik_fokus[-1], 'tik', 0.36)
 
 # ------------------------------------------------------------------ s06: sekarang 71, kurung +18 tahun
 dv.pensil_ganti(w('s06', 'Sekarang') - 0.2, dv.BIRU)
@@ -98,12 +137,16 @@ kol, _ = G.sel_kosong(2025, w('s07', 'ini'), '2025', dur=0.8)
 X25 = G.p(2025, 72.5)
 dv.catatan('2025 ?', (X25[0] - 0.011, 0.2165), w('s07', 'selalu'), ukuran=0.0085)
 dv.pensil_keluar(w('s07', 'lagi') + 0.3, (0.24, -0.1, 0.05))
+t_penutup = w('s07', 'bangkit') + 0.25
+ringkasan = dv.teks(f'{D[1970]:.0f} ke {D[2024]:.0f} tahun', (-0.002, -0.031), 0.015,
+                    dv.TINTA, font=sn.SERIF_B)
+mk.tampil(ringkasan, t_penutup)
 
 # ------------------------------------------------------------------ kamera
 ATAS = 0.213       # bingkai dekat di sisi kiri tidak boleh memotong judul/subjudul/satuan (mulai y 0,215)
 def K(t, cx, cy, h, **kw):
     bw, bh = dv.bingkai(h)
-    if h < UTUH['h'] * 0.9 and cx - bw / 2 < 0.12:
+    if h < AMBANG_BINGKAI_DEKAT and cx - bw / 2 < 0.12:
         cy = min(cy, ATAS - bh / 2)
     dv.kamera(t, cx, cy, h, **kw)
 def ikut(x, t, lebar=0.11, kanan=0.6, naik=0.58):
@@ -114,12 +157,12 @@ def ikut(x, t, lebar=0.11, kanan=0.6, naik=0.58):
     K(t, X - (kanan - 0.5) * bw, Y - (naik - 0.5) * bh, h)
 
 # s01: sangat dekat titik 1970, lalu menyusuri catatan, lalu mundur ke gambaran utuh saat sumbu tumbuh
-K(0.0, X70[0] + 0.006, X70[1] - 0.004, dv.tinggi_lebar(0.042))
-K(w('s01', 'sembilan'), X70[0] + 0.008, X70[1] - 0.005, dv.tinggi_lebar(0.046))
+dv.kamera_muat(0.0, BATAS_PEMBUKA)
+dv.kamera_muat(w('s01', 'sembilan'), BATAS_PEMBUKA)
 K(w('s01', 'rata-rata'), X70[0] + 0.034, X70[1] - 0.006, dv.tinggi_lebar(0.08))
 K(w('s01', 'tahun', 2) + 0.15, X70[0] + 0.045, X70[1] + 0.008, dv.tinggi_lebar(0.11))
-K(t_judul + 0.35, UTUH['cx'], UTUH['cy'], UTUH['h'])
-K(w('s02', 'naik') - 0.35, UTUH['cx'] + 0.001, UTUH['cy'] - 0.001, UTUH['h'] * 0.985)
+dv.kamera_muat(t_judul + 0.35, BATAS_UTUH)
+dv.kamera_muat(w('s02', 'naik') - 0.35, BATAS_UTUH)
 # s02: dorong masuk dan ikuti pensil; makin cepat, makin mundur
 ikut(1972, w('s02', 'naik') + 0.35, 0.1)
 ikut(1980, w('s02', 'Pelan'), 0.11)
@@ -134,16 +177,18 @@ K(w('s03', 'saja') + 0.2, 0.102, 0.13, dv.tinggi_lebar(0.095))
 ikut(2008, w('s04', 'naik') + 0.4, 0.11)
 ikut(2019, w('s04', 'tahun'), 0.1, 0.62, 0.6)
 K(w('s04', 'belas') + 0.3, 0.115, 0.15, dv.tinggi_lebar(0.095))
-# s05 (sesudah hening): dorong cepat ke pandemi, lalu catatan
-K(w('s05', 'pandemi'), 0.125, 0.165, dv.tinggi_lebar(0.1))
-ikut(2020, w('s05', 'Dua') + 0.1, 0.075, 0.55, 0.55)
-K(w('s05', 'garisnya') + 0.3, 0.106, 0.12, dv.tinggi_lebar(0.105))
-K(w('s05', 'tahun', 2) + 0.4, 0.107, 0.121, dv.tinggi_lebar(0.103))
+# s05: potong dari grafik utama ke pembesaran tiga titik ketika penurunan disebut.
+satu_frame = 1 / film.fps
+dv.kamera_muat(w('s05', 'pandemi'), BATAS_UTUH)
+dv.kamera_muat(t_fokus - satu_frame, BATAS_UTUH)
+dv.kamera_muat(t_fokus, BATAS_PANDEMI)
+dv.kamera_muat(S['s06'].t0 - satu_frame, BATAS_PANDEMI)
 # s06: sekarang 71 (dekat), lalu mundur ke gambaran utuh untuk +18 tahun
+dv.kamera_muat(S['s06'].t0, BATAS_UTUH)
 ikut(2022, w('s06', 'Sekarang') + 0.1, 0.08, 0.5, 0.55)
 ikut(2024, w('s06', 'tahun'), 0.085, 0.45, 0.55)
-K(tb + 0.3, UTUH['cx'], UTUH['cy'], UTUH['h'])
-K(w('s06', 'puluh', 2), UTUH['cx'] + 0.002, UTUH['cy'] + 0.002, UTUH['h'] * 0.985)
+dv.kamera_muat(tb + 0.3, BATAS_UTUH)
+dv.kamera_muat(w('s06', 'puluh', 2), BATAS_UTUH)
 # s07: JURUS BLENDER — kamera turun menyapu kertas, melihat sepanjang garis (DOF nyata)
 X04, X21 = pt(2004), pt(2021)
 arah = (X24[0] - X04[0], X24[1] - X04[1])
@@ -151,7 +196,8 @@ dv.kamera_rendah(w('s07', 'Garisnya') + 0.2, X04, arah, jarak=0.07, tinggi=0.03,
 dv.kamera_rendah(w('s07', 'jatuh') + 0.3, (X04[0] + 0.02, X04[1] + 0.02, 0), arah, jarak=0.068,
                  tinggi=0.026, f=36)
 dv.kamera_rendah(w('s07', 'Tapi') - 0.05, X21, arah, jarak=0.07, tinggi=0.028, f=40)
-# naik kembali ke atas kertas, mendarat di sel kosong 2025
+# Naik ke sel kosong, lalu kembali ke keseluruhan grafik dan tahan hasil perbandingan.
 K(w('s07', 'ini') + 0.15, 0.172, 0.176, dv.tinggi_lebar(0.07))
-K(film.total + 0.5, 0.172, 0.177, dv.tinggi_lebar(0.066))
-K(film.total + 2.0, 0.172, 0.178, dv.tinggi_lebar(0.063))
+BATAS_PENUTUP = (BATAS_UTUH[0], -0.037, BATAS_UTUH[2], BATAS_UTUH[3])
+dv.kamera_muat(t_penutup + 0.42, BATAS_PENUTUP)
+dv.kamera_muat(film.total, BATAS_PENUTUP)

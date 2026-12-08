@@ -8,21 +8,21 @@
     1920
   ],
   "kualitas": "cepat",
+  "kamera_mulus": false,
+  "penutup": false,
   "suara": {
     "mesin": "edge",
     "edge_voice": "id-ID-ArdiNeural",
     "laju": "+4%"
   },
-  "musik": "~/.config/video-animasi-edukasi/musik/edukasi-ringan.mp3",
-  "musik_db": -13,
   "hening": [
     "s05"
   ],
   "shots": [
     {
       "id": "s01",
-      "narasi": "Bayi yang lahir di Indonesia tahun 1970 diperkirakan hidup rata-rata 53 tahun.",
-      "ucapan": "Bayi yang lahir di Indonesia tahun sembilan belas tujuh puluh... diperkirakan hidup rata-rata lima puluh tiga tahun.",
+      "narasi": "Tahun 1970, bayi di Indonesia diperkirakan hidup rata-rata 53 tahun.",
+      "ucapan": "Tahun sembilan belas tujuh puluh, bayi di Indonesia diperkirakan hidup rata-rata lima puluh tiga tahun.",
       "kapsi": "Bayi lahir tahun 1970: harapan hidup *53 tahun*."
     },
     {
@@ -57,10 +57,10 @@
     },
     {
       "id": "s07",
+      "jeda_akhir": 1.8,
       "narasi": "Garisnya bisa jatuh. Tapi sejauh ini, ia selalu bangkit lagi.",
       "ucapan": "Garisnya bisa jatuh. Tapi sejauh ini... ia selalu bangkit lagi.",
       "kapsi": "Bisa jatuh, tapi selalu *bangkit*."
     }
-  ],
-  "ajakan": "Mau data daerahmu dianalisis?|Hubungi via DM @numera_data"
+  ]
 }

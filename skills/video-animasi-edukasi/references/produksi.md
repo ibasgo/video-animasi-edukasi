@@ -77,6 +77,32 @@ ffmpeg -pattern_type glob -i "$PROYEK/cek/t*.png" -vf 'scale=320:-1,tile=3x4' -f
 
 Untuk beberapa orientasi, ubah resolusi di naskah dan uji pergeseran tata letak. Naskah yang identik dapat memakai ulang audio jika pengaturan sintesis sama. Simpan sumber adegan yang digunakan masing-masing versi bersama proyek jika berkas itu juga diserahkan untuk dikembangkan.
 
+## Uji gerak dan MP4
+
+Sesudah build, ambil satu atau dua potongan pendek di sekitar pengungkapan angka atau perpindahan kamera.
+Gunakan `render.py` yang dibuat oleh build. Contoh berikut mengambil waktu 20 sampai sebelum 22 detik
+dari awal scene. Ganti rentang dengan cue proyek.
+
+```sh
+"$BL" -b --factory-startup "$PROYEK/scene.blend" --python-exit-code 1 \
+  --python "$PROYEK/render.py" -- draf --detik 20 22
+```
+
+Dengan interpreter yang berisi `bpy`, jalankan `python "$PROYEK/render.py" -- draf --detik 20 22`.
+Nama potongan memuat rentang frame sumber, sehingga keluaran render penuh tetap terpisah.
+Tonton potongan berurutan untuk memeriksa perubahan fokus, benturan teks, dan sinkronisasi suara.
+
+Untuk meninjau MP4 yang sudah ada, buat lembar kontak berlabel dari waktu yang dipilih. Contoh ini mengambil
+sampel pembuka dan dua momen berikutnya pada lebar 360 piksel. Opsi `--audio` mengukur loudness dan true peak.
+
+```sh
+python3 "$SK/scripts/periksa.py" --video "$HASIL" --detik 0.5,7.4,16.8 \
+  --keluar "$PROYEK/cek-video" --audio
+```
+
+Lembar, gambar per waktu, dan metadata tersimpan di folder keluaran. FFmpeg perlu filter `drawtext`
+untuk label waktu. Catat detik, masalah yang terlihat atau terdengar, perubahan adegan, dan hasil cek ulang.
+
 ## Serah terima
 
 Buka `scene.blend` di Blender. Pilih `Final` untuk gaya 3D dan scene aktif untuk gaya datar. Build membuat `render.sh` (Linux/macOS), `render.command` (macOS), dan `render.bat` (Windows). Pada sistem yang memakai nama atau lokasi Blender berbeda, atur `BLENDER_BIN` ke binari Blender 5.x atau `BLENDER_PYTHON` ke interpreter dengan `bpy`. Contoh perintah langsung dengan utilitas `render.py`:

@@ -2,10 +2,13 @@
 
   blender -b --factory-startup scene.blend --python-exit-code 1 --python render.py -- draf
   python render.py -- draf   # dengan paket bpy yang sesuai
+  python render.py -- draf --detik 20 22   # potongan untuk mengecek gerak dan suara
 
 Waktu per frame diukur di Apple M4 (Des 2026), 1080x1920, EEVEE. Mesin lain bisa lebih cepat/lambat.
 """
 import argparse
+from fractions import Fraction
+from math import ceil, isfinite
 import os
 from pathlib import Path
 import shutil
@@ -103,6 +106,8 @@ def main():
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     parser = argparse.ArgumentParser(description='Render scene.blend menjadi MP4 H.264/AAC.')
     parser.add_argument('kualitas', choices=URUTAN)
+    parser.add_argument('--detik', nargs=2, type=float, metavar=('AWAL', 'AKHIR'),
+                        help='render potongan dari AWAL (termasuk) hingga AKHIR (tidak termasuk)')
     parser.add_argument('--buka', action='store_true', help='buka hasil di macOS atau Windows')
     args = parser.parse_args(argv)
 
@@ -113,6 +118,26 @@ def main():
         bpy.ops.wm.open_mainfile(filepath=str(blend))
     out = terapkan(args.kualitas)
     tujuan = Path(bpy.path.abspath(out.render.filepath) + '.mp4')
+    if args.detik is not None:
+        awal, akhir = args.detik
+        if not isfinite(akhir) or not 0 <= awal < akhir:
+            parser.error('--detik membutuhkan 0 <= AWAL < AKHIR dengan angka yang terbatas.')
+
+        fps = out.render.fps / Fraction(str(out.render.fps_base))
+        durasi = (out.frame_end - out.frame_start + 1) / fps
+        awal_frame = ceil(Fraction(str(awal)) * fps)
+        akhir_frame = ceil(Fraction(str(akhir)) * fps) - 1
+        if Fraction(str(akhir)) > durasi:
+            parser.error(f'AKHIR di luar durasi scene ({float(durasi):.6g} detik).')
+        if awal_frame > akhir_frame:
+            parser.error('Rentang --detik tidak memuat satu frame pun.')
+
+        frame_asal = out.frame_start
+        out.frame_start = frame_asal + awal_frame
+        out.frame_end = frame_asal + akhir_frame
+        out.frame_step = 1
+        tujuan = tujuan.with_stem(f'{tujuan.stem}-cek-f{out.frame_start:04d}-{out.frame_end:04d}')
+        print(f'[kualitas] potongan {awal:g}–{akhir:g} detik, frame {out.frame_start}–{out.frame_end}')
 
     # Blender menambahkan rentang frame ke nama MP4. Folder sementara menjaga hasil lama jika render gagal.
     with TemporaryDirectory(prefix='.render-', dir=tujuan.parent) as sementara:
@@ -124,11 +149,12 @@ def main():
         video[0].replace(tujuan)
 
     print(f'Selesai: {tujuan}')
-    r = out.render
-    kecil = salinan_720(tujuan, r.resolution_x * r.resolution_percentage // 100,
-                        r.resolution_y * r.resolution_percentage // 100)
-    if kecil:
-        print(f'Salinan 720p: {kecil} ({kecil.stat().st_size / 1e6:.1f} MB)')
+    if args.detik is None:
+        r = out.render
+        kecil = salinan_720(tujuan, r.resolution_x * r.resolution_percentage // 100,
+                            r.resolution_y * r.resolution_percentage // 100)
+        if kecil:
+            print(f'Salinan 720p: {kecil} ({kecil.stat().st_size / 1e6:.1f} MB)')
     if args.buka:
         try:
             if sys.platform == 'darwin':

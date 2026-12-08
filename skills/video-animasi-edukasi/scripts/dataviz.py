@@ -14,6 +14,7 @@ Ringkas:
     dv.judul('Judul', pos, t, sub='apa yang diukur|kode warna')
     dv.catatan('teks', pos, t, ke=G.p(x, y))   # tulisan tangan + garis penunjuk berakhir lingkaran terbuka
     dv.kamera(t, cx, cy, dv.tinggi_lebar(0.2))    # kamera 2D (0,2 m kertas memenuhi lebar bingkai)
+    dv.kamera_muat(t, (xmin, ymin, xmax, ymax))   # jaga grafik dan label dalam zona baca
     dv.kamera_rendah(t, titik, arah)     # jurus Blender: menyapu kertas sepanjang deret, DOF nyata
 """
 import bpy, math, os, random
@@ -153,6 +154,40 @@ def kamera(t, cx, cy, tinggi, lens=50, f=64):
     = tinggi * 36 / lens (potret). f=64: seluruh kertas tajam (DOF hanya untuk kamera_rendah)."""
     cy -= GESER_AMAN * tinggi * 36 / lens
     tinggi *= SKALA_AMAN
+    _kunci(t, (cx, cy, tinggi), (0.0, 0.0, 0.0), (cx, cy, 0.0), lens, f)
+
+
+def kamera_muat(t, batas, *, area=None, lens=50, f=64):
+    """Muat batas kertas (xmin, ymin, xmax, ymax) pada kamera tegak lurus.
+
+    Area layar memakai urutan yang sama, dalam 0–1 dari kiri bawah.
+    Isi batas dengan grafik, angka, dan legenda yang harus terbaca bersama.
+    """
+    x0, y0, x1, y1 = batas
+    if not all(math.isfinite(v) for v in batas) or x0 >= x1 or y0 >= y1:
+        raise ValueError("batas harus berupa persegi panjang positif di bidang kertas")
+    cam = sn.FILM.cam.data
+    if cam.type != 'PERSP' or cam.shift_x != 0 or cam.shift_y != 0:
+        raise ValueError("kamera_muat memerlukan kamera perspektif tanpa lens shift")
+    if not math.isfinite(lens) or lens <= 0:
+        raise ValueError("lens harus positif")
+    r = bpy.context.scene.render
+    rasio = (r.resolution_x * r.pixel_aspect_x) / (r.resolution_y * r.pixel_aspect_y)
+    if area is None:
+        area = (0.08, 0.37, 0.85, 0.92) if rasio < 1 else (0.06, 0.16, 0.94, 0.92)
+    kiri, bawah, kanan, atas = area
+    if not (0 <= kiri < kanan <= 1 and 0 <= bawah < atas <= 1):
+        raise ValueError("area harus berupa persegi panjang dalam koordinat layar 0–1")
+
+    bingkai_h = max((x1 - x0) / ((kanan - kiri) * rasio), (y1 - y0) / (atas - bawah))
+    bingkai_w = bingkai_h * rasio
+    cx = (x0 + x1) / 2 - ((kiri + kanan) / 2 - 0.5) * bingkai_w
+    cy = (y0 + y1) / 2 - ((bawah + atas) / 2 - 0.5) * bingkai_h
+
+    fit = cam.sensor_fit
+    horizontal = fit == 'HORIZONTAL' or (fit == 'AUTO' and rasio >= 1)
+    sensor = cam.sensor_height if fit == 'VERTICAL' else cam.sensor_width
+    tinggi = bingkai_h * (rasio if horizontal else 1) * lens / sensor
     _kunci(t, (cx, cy, tinggi), (0.0, 0.0, 0.0), (cx, cy, 0.0), lens, f)
 
 
@@ -555,11 +590,12 @@ def nada_dari(v, rentang, oktaf=2):
 
 
 # ------------------------------------------------------------------ pensil merah-biru
-def pensil(warna_ujung=BIRU, skala=0.62):
+def pensil(warna_ujung=BIRU, skala=0.62, *, sudut=68):
     """Pensil merah-biru nyata (heksagonal, kayu diserut, ujung grafit berwarna). Titik asal = ujung, badan
-    condong ke kanan (sedikit turun), supaya tidak masuk zona kapsi di bawah. Hanya ujungnya yang masuk bingkai; bayangannya menjauh saat pensil terangkat."""
+    condong ke kanan. Sudut yang lebih dekat ke 90 derajat membuat badan lebih mendatar di kamera atas.
+    Cek lintasan badan dan bayangan terhadap kapsi pada gambar akhir."""
     global PENSIL
-    g = sn.grup((0.5, -0.5, 0.05), rot=(72, 0, 68), nama='pensil')
+    g = sn.grup((0.5, -0.5, 0.05), rot=(72, 0, sudut), nama='pensil')
     g.scale = (skala, skala, skala)
     ujung = sn.bahan(warna_ujung, 0.6)
     ujung.name = 'pensil_ujung'

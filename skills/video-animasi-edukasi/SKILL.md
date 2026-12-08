@@ -45,11 +45,14 @@ python3 "$SK/scripts/tts.py" "$PROYEK"
 
 Edge TTS adalah pilihan awal tanpa kunci. Gunakan Gemini atau ElevenLabs jika pengguna memilih layanan itu dan aksesnya tersedia. Gunakan audio pengguna jika sudah tersedia bersama timing yang sesuai, atau berhenti pada tahap yang dapat dikerjakan jika sintesis terhalang. Jangan mengklaim narasi siap berdasarkan audio uji. Dengarkan pelafalan kata penting, periksa jeda, dan tinjau `timing.json`, `subtitle.srt`, serta `audio/narasi.wav`. Baca [konfigurasi suara dan musik](references/produksi.md#suara-musik-dan-merek).
 
+Jika karakter narator memengaruhi hasil, bandingkan dua sampel pendek berisi teks yang sama sebelum menyintesis seluruh naskah. Ukuran loudness dan timing membantu menemukan bagian untuk diperiksa. Gunakan [panduan uji suara](references/suara-qa.md) untuk memisahkan pengukuran dari penilaian pengucapan.
+
 Tulis `rancangan.md` sebelum menyelesaikan adegan. Pilih struktur cerita, perubahan visual di titik balik, dan satu gerak yang lahir dari medium. Pakai tabel ketukan yang menunjuk ID shot serta kata atau detik **dari audio aktual**. Catat framing, kamera, aksi, keterbacaan teks, dan bunyi penting. Untuk proyek kompleks, buktikan lebih dulu tampilan pembuka, penjelasan inti, dan puncak dengan gambar yang benar-benar dirender dari Blender. Ikuti [panduan penyutradaraan](references/sutradara.md).
 
 - Untuk 2D, gunakan `mk`. Untuk 3D, gunakan `sn`. `dataviz` juga menyediakan `dv`, dan `dossier` menyediakan `ds`. Pelajari [API](references/api.md) dan salin pola teknis dari contoh gaya, lalu tulis adegan baru untuk proyek.
 - Gunakan `film.shot('s01')`. `sh.word('kata', ke=2)` memilih kemunculan kata kedua dan `sh.at(0.4)` menjadwalkan gerak 0,4 detik dari awal shot. Periksa log kata yang gagal cocok dan gunakan `ucapan` aktual saat mencari kata yang dieja.
 - Rancang gerak yang menjelaskan perubahan. Tahan gambar cukup lama untuk dibaca, beri legenda jika warna punya arti, dan pisahkan label dari subjek. Tinjau ulang cue berbasis detik setelah narasi berubah.
+- Untuk Dataviz, mulai dengan satu angka yang bermakna. Gunakan perubahan grafik untuk menjawab pertanyaan awal dan tempatkan perbandingan terpenting sebagai momen fokus. Untuk grafik yang dibaca sebagai satu kesatuan, tentukan batas konten bersama label, lalu bingkai dengan `dv.kamera_muat`. [Rancangan dan kamera Dataviz](references/gaya/dataviz.md)
 - Untuk versi portrait dan landscape, pertahankan sumber adegan yang sama dan gunakan `film.H > film.W` untuk menyesuaikan komposisi. Periksa hasil keduanya.
 
 ## 4. Bangun dan periksa
@@ -64,7 +67,7 @@ CEK=1.2,4.5,9.0
 python3 "$SK/scripts/validasi.py" "$PROYEK" --tahap hasil --cek "$CEK"
 ```
 
-Buka gambar dalam `cek/`. Pilih pembuka, dua sisi potongan penting, kemunculan label, keadaan akhir gerak, dan penutup. Periksa pada ukuran ponsel untuk video vertikal. Untuk gerak yang sulit diperiksa dari dua gambar, ambil beberapa frame berdekatan. Perbaiki masalah yang terlihat lalu ulangi pemeriksaan frame yang terdampak. Catat keterbatasan jika masih ada cek yang terhalang.
+Buka gambar dalam `cek/`. Pilih pembuka, dua sisi potongan penting, kemunculan label, keadaan akhir gerak, dan penutup. Pada video vertikal, periksa hasil pada lebar sekitar 360 piksel untuk melihat apakah angka, satuan, dan hubungan antarelemen terbaca. Untuk gerak yang sulit diperiksa dari gambar diam, render satu potongan pendek yang mencakup sebelum dan sesudah titik balik dengan `render.py -- draf --detik AWAL AKHIR`. Tonton potongan itu bersama audionya jika tersedia. Catat temuan per detik, perbaiki adegan, dan cek ulang rentang yang terdampak. [Cara meninjau potongan dan MP4](references/produksi.md#uji-gerak-dan-mp4)
 
 ## 5. Serahkan proyek
 

@@ -52,6 +52,10 @@ Gunakan frame awal ini sebagai storyboard visual jika pengguna memintanya. Setia
 serta hal yang akan berubah. Jika uji menunjukkan masalah komposisi, benahi kamera atau ruang teks sebelum
 menyelesaikan animasi.
 
+Pada pembuka, periksa satu frame awal dan satu frame dalam tiga detik pertama. Tanyakan informasi apa yang sudah
+terbaca. Pada pengungkapan utama, periksa fase sebelum, saat, dan sesudah perubahan. Jika perhatian berpindah
+ke label atau latar yang kurang penting, kurangi elemen saat itu dan tahan gambar bukti lebih lama.
+
 ## 4. Hubungkan suara dan visual lewat tabel cue
 
 Setelah `tts.py` menghasilkan `timing.json`, ubah waktu perkiraan menjadi rentang nyata. Catat kata pemicu, aksi,
@@ -119,14 +123,16 @@ terungkap. Satu aksi tidak perlu mendapat potongan kamera jika masih terbaca dal
 2. **Periksa gambar.** Buat lembar cek dari frame build terbaru. Utamakan pembuka, shot terpadat, titik balik,
    sebelum dan sesudah potongan yang berisiko, serta penutup. Enam sampai dua belas frame setengah resolusi
    cukup untuk kebanyakan proyek. Cari bingkai kosong, bagian terpotong, kontras rendah, atau teks di atas subjek.
-3. **Periksa gerak.** Pakai rangkaian frame berjarak pendek atau pratinjau singkat bila satu gambar diam tidak
-   bisa menunjukkan masalah, misalnya pada transisi, interpolasi kamera, atau aksi mengikuti suara. Profil
-   `draf` memakai setengah resolusi. Simpan render video penuh untuk permintaan eksplisit.
+3. **Periksa gerak.** Gunakan [potongan draf](produksi.md#uji-gerak-dan-mp4) bila satu gambar diam tidak bisa
+   menunjukkan masalah pada transisi, interpolasi kamera, atau aksi mengikuti suara. Tonton sekali tanpa
+   suara untuk memeriksa fokus dan keterbacaan. Tonton dengan suara untuk memeriksa cue dan jeda.
+   Simpan render video penuh untuk permintaan eksplisit.
 4. **Periksa suara.** Dengarkan audio campuran atau WAV narasi yang dipakai. Cocokkan kata kunci dengan cue
    dan cek suara tidak pecah, jeda, level musik saat bicara, serta kesesuaian SRT. Mixer menargetkan `-15 LUFS`
    secara bawaannya saat campuran dibuat. Periksa level aktual bila target menjadi bagian dari brief.
-5. **Perbaiki dan cek ulang.** Perbaiki temuan secara berkelompok, lalu jalankan kembali pemeriksaan yang
-   terdampak. Catat batas verifikasi atau aset yang masih perlu perhatian sebelum penyerahan.
+5. **Perbaiki dan cek ulang.** Catat rentang waktu, gejala, perubahan yang dibuat, dan hasil cek ulang
+   untuk temuan yang mengubah pemahaman atau pengalaman penonton. Bedakan pemeriksaan artefak yang lulus
+   dari penilaian gambar dan suara. Sebutkan bagian yang masih perlu diuji saat penyerahan.
 
 Catat sumber fakta dan data, izin penggunaan musik, gambar, atau rekaman, serta materi yang perlu diberi kredit.
 Gunakan [panduan naskah dan sumber](naskah.md) agar informasi ini ikut tersaji dalam keterangan unggahan.

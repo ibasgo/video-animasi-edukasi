@@ -47,6 +47,15 @@ Untuk merender lewat terminal Linux atau macOS, jalankan `./render.sh draf` dari
 /plugin marketplace update ibasgo
 ```
 
+Untuk memperbarui plugin yang sudah terpasang, jalankan perintah berikut di terminal, lalu buka kembali sesi Claude Code.
+
+```sh
+claude plugin update video-animasi-edukasi@ibasgo
+```
+
+Jalankan build kembali dari sumber adegan untuk menerapkan perubahan visual pada proyek Blender lama. Panduan
+produksi mencakup potongan uji pendek dari Blender dan pemeriksaan MP4 pada ukuran ponsel.
+
 ## Lisensi
 
 Kode berlisensi MIT. Font di `assets/fonts/` berlisensi SIL OFL 1.1. Beberapa prinsip penyutradaraan diadaptasi ke alur kerja Blender setelah mempelajari [lemo-opuscar](https://github.com/lemomo-ai/lemo-opuscar).

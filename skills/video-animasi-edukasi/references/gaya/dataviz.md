@@ -8,6 +8,11 @@
 
 - **Grafik adalah videonya.** Setiap tanda adalah angka nyata, dan setiap gerak adalah operasi grafik: tanda mendarat,
   sumbu tumbuh, garis melewati tahun, catatan disematkan. Yang boleh diubah hanya framing, angkanya tidak pernah.
+- **Beri penonton angka yang dapat dibaca sejak pembuka.** Tampilkan satu tanda dengan nilai, label, dan konteks
+  secukupnya dalam 1–3 detik. Tambahkan sumbu, kategori, atau legenda saat penonton mulai membutuhkannya.
+- **Jadwalkan perubahan cara membaca data.** Untuk tiap bagian, tulis apa yang bisa disimpulkan penonton setelah
+  perubahan gambar. Tahan bukti terpenting dalam bingkai stabil. Akhiri dengan jawaban yang masih terlihat,
+  misalnya dua titik berlabel dan selisihnya di atas grafik yang sudah dibangun.
 - **Data nyata, berlisensi terbuka, bisa ditelusuri.** Simpan di `data.json` proyek beserta sumber dan lisensinya
   (mis. API Bank Dunia, CC BY 4.0), dan tulis sumbernya di kertas.
 - **Pilih grafik yang diminta datanya:**
@@ -20,6 +25,15 @@
   **sonifikasi** (tiap tanda bernada; tren terdengar sebelum terbaca).
 
 Bukan dasbor (satu ide sekali waktu), bukan presentasi dengan grafik, dan tidak pernah sekadar hiasan.
+
+Untuk menjelaskan jumlah kasus dan insidens, pertahankan dua wilayah yang sama pada tiga bagian.
+Tampilkan jumlah kasus, munculkan penyebut penduduk, lalu ungkap pembalikan pada skala kasus per 100.000.
+Letakkan unit dekat angka dan tampilkan label ilustrasi jika datanya fiktif. Grafik harus bisa menjawab
+pertanyaan awal ketika penonton memutar video tanpa suara.
+
+Pada demo *A Hundred Summers*, lihat bagaimana satu titik dibaca pada pembuka, jeda sebelum puncak,
+dan perubahan deret menjadi pita warna sekitar detik 37–38. Cari pengungkapan yang berasal dari cerita
+dan data proyek sendiri. [Demo Dataviz lemo-opuscar](https://lemomo-ai.github.io/lemo-opuscar/styles/dataviz/)
 
 ## 2. Bahan dan render
 
@@ -65,6 +79,9 @@ Bukan dasbor (satu ide sekali waktu), bukan presentasi dengan grafik, dan tidak 
 - **Zona aman Reels/Shorts**: kapsi duduk di 21–34 % dari bawah layar. Adegan tetap ditata seolah konten mengisi
   20–100 % bingkai. `dv.kamera()` memperbesar bingkai ×1,25 dan menurunkan pusatnya, sehingga konten jatuh di
   35–98,5 % layar (`SKALA_AMAN`, `GESER_AMAN`). `kamera_rendah` tidak dipetakan.
+- Untuk komposisi 9:16 baru, cek pada lebar 360 px. Angka inti, label pembanding, dan unit harus terbaca tanpa
+  memperbesar gambar. Simpan ruang untuk ikon Reels di sisi kanan, judul di atas, serta kapsi di bawah grafik.
+  Jika kapsi menutup pensil atau catatan, ubah lintasannya atau keluarkan benda itu setelah selesai bekerja.
 
 ## 5. Kualitas gerak
 
@@ -93,6 +110,11 @@ meter memenuhi lebar bingkai; `dv.bingkai(h)` = (lebar, tinggi) yang terlihat.
 | **Kamera rendah** menyapu kertas, DOF nyata (`kamera_rendah`) | garis menjadi lanskap; naik-turun terasa | lembah dan puncak; "bisa jatuh" |
 
 Aturan framing:
+
+- Gunakan `dv.kamera_muat(t, (xmin, ymin, xmax, ymax))` untuk membingkai grafik beserta label, judul, dan
+  legenda pada bidang kertas. Tetapkan batas menurut elemen yang perlu dibaca bersama. Helper mengisi zona
+  baca 9:16 atau 16:9 sesuai resolusi. `area=(kiri, bawah, kanan, atas)` mengganti zona dalam koordinat
+  layar 0–1. Uji kedua ujung dan bagian tengah gerak kamera karena batas ini diterapkan pada keyframe.
 - **Gambaran utuh: plot mengisi ±85 % lebar bingkai** (portrait: plot tinggi, bukan lebar). Judul di atas, di
   bawah logo; label sumbu x tepat di atas pita keterangan.
 - Bingkai dekat paling sempit 0,042 m (pembuka); tracking 0,10–0,13 m, tanda terbaru di 60 % lebar.
@@ -122,9 +144,8 @@ Aturan framing:
 - **Sel kosong berikutnya** (`Grafik.sel_kosong`). Kolom putus-putus untuk nilai yang belum diketahui, dengan
   catatan "2025 ?". Cocok untuk: target 2030; hasil survei tahun depan; penutup yang membuka pertanyaan.
 - **Kamera rendah** (jurus Blender, `kamera_rendah`). Kamera menukik dan berputar sampai 2–3 cm di atas kertas,
-  melihat sepanjang deret; titik-titik menjadi jalan, catatan berbaring di kertas, kejauhan lebur oleh DOF.
-  Mesin 2D tidak bisa membuatnya. Cocok untuk: "naik-turunnya terasa"; jalan panjang menuju target; puncak
-  wabah dilihat dari lembahnya.
+  melihat sepanjang deret. Gunakan paralaks dan perpindahan fokus untuk memperlihatkan bentuk lereng, lalu
+  kembali ke pandangan atas untuk membaca angka yang tepat.
 - **Skala bergeser** (belum ada fungsinya): satu nilai → deret → rekor yang lebih panjang.
 
 ## 9. Jebakan medium
